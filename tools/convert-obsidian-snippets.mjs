@@ -1,0 +1,160 @@
+#!/usr/bin/env node
+/**
+ * Convert an Obsidian LaTeX Suite snippet file (data.json -> snippets string)
+ * into the Word LaTeX Suite snippet format.
+ *
+ * Usage:
+ *   node tools/convert-obsidian-snippets.mjs <data.json> [out.js]
+ *
+ * The Obsidian snippet file is JavaScript: `export default [ ... ]`.
+ * It is evaluated in a vm sandbox (the file is local and trusted) so that
+ * string snippets and function snippets can be told apart.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+
+const [, , inputPath, outputPathArg] = process.argv;
+if (!inputPath) {
+  console.error("usage: node tools/convert-obsidian-snippets.mjs <data.json> [out.js]");
+  process.exit(2);
+}
+
+const data = JSON.parse(fs.readFileSync(inputPath, "utf8"));
+const source = data.snippets ?? "";
+const sandbox = { require: () => ({ snippetVariables: {} }), console };
+let list;
+try {
+  list = vm.runInNewContext(source.replace(/^\s*export\s+default\s+/, ""), sandbox, {
+    timeout: 2000,
+  });
+} catch (err) {
+  console.error("Failed to evaluate snippet source:", err.message);
+  process.exit(1);
+}
+if (!Array.isArray(list)) {
+  console.error("Snippet source did not evaluate to an array");
+  process.exit(1);
+}
+
+const quote = (value) => JSON.stringify(value);
+const isRegExp = (value) => Object.prototype.toString.call(value) === "[object RegExp]";
+
+/** Turn one Obsidian snippet into a Word snippet, or null to skip it. */
+function classify(snippet) {
+  const options = snippet.options ?? "";
+  if (options.includes("v")) return null; // visual snippets: not ported (yet)
+  if (typeof snippet.replacement === "function") return null; // JS helpers
+
+  let trigger = snippet.trigger;
+  if (!(typeof trigger === "string" || isRegExp(trigger))) return null;
+
+  // Regex triggers must be VBScript-compatible: no lookbehind, no grouped lookahead.
+  let isRegex = false;
+  if (isRegExp(trigger)) {
+    if (trigger.source.includes("(?<") || trigger.source.includes("(?=")) return null;
+    if (/\bdm$/.test(trigger.source) && trigger.source.includes("\\S")) return null;
+    trigger = `/${trigger.source}/${trigger.flags.replace(/[gy]/g, "")}`;
+    isRegex = true;
+  } else if (/[rR]/.test(options)) {
+    // LaTeX Suite marks string triggers as regex through the "r" option.
+    isRegex = true;
+  }
+
+  let replacement = snippet.replacement;
+  if (typeof replacement !== "string") return null;
+  const description = typeof snippet.description === "string" ? snippet.description : "";
+
+  const trig = typeof trigger === "string" ? trigger : "";
+
+  // dm / mk: open a Word equation instead of inserting Markdown delimiters.
+  if (trig === "dm" && replacement.includes("$$")) {
+    const inner = replacement
+      .replace(/^\s*\$\$\s*\n?/, "")
+      .replace(/\n?\s*\$\$\s*$/, "")
+      .trim();
+    return { trigger: "dm", replacement: inner || "$0", options: "tA", action: "display", description: description || "Display math" };
+  }
+  if (trig === "mk" && /^(\\\(|\$)/.test(replacement)) {
+    let inner = replacement;
+    if (/^\\\(/.test(inner)) inner = inner.replace(/^\\\(/, "").replace(/\\\)\s*$/, "");
+    else inner = inner.replace(/^\$/, "").replace(/\$\s*$/, "");
+    inner = inner.replace(/^\{\}\$0\{\}$/, "$0");
+    return { trigger: "mk", replacement: inner || "$0", options: "tA", action: "inline", description: description || "Inline math" };
+  }
+
+  return {
+    trigger,
+    isRegex,
+    replacement,
+    options,
+    priority: typeof snippet.priority === "number" ? snippet.priority : 0,
+    description,
+  };
+}
+
+const converted = [];
+const skipped = [];
+for (const snippet of list) {
+  if (!snippet || typeof snippet !== "object") continue;
+  const result = classify(snippet);
+  if (!result) {
+    skipped.push(String(snippet.trigger ?? "?"));
+    continue;
+  }
+  converted.push(result);
+}
+
+// Deduplicate: a literal trigger may only have one snippet; regex triggers may repeat.
+const seen = new Set();
+const unique = [];
+for (const s of converted) {
+  const key = `${typeof s.trigger === "string" ? "s:" + s.trigger : "r:" + s.trigger}|${s.action ?? ""}`;
+  if (seen.has(key)) continue;
+  seen.add(key);
+  unique.push(s);
+}
+
+// Priority first (desc), stable otherwise.
+unique.forEach((s, i) => (s._i = i));
+unique.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a._i - b._i);
+
+const lines = [
+  "// Word LaTeX Suite - default snippets",
+  "// Converted from Obsidian LaTeX Suite by artisticat1",
+  "//   https://github.com/artisticat1/obsidian-latex-suite",
+  "//",
+  "// Syntax: {trigger: \"..\", replacement: \"..\", options: \"mA\"}",
+  "//   trigger  : literal text, or /regex/ (VBScript flavour)",
+  "//   options  : m = math only, t = text only, w = word boundary",
+  "//   action   : \"display\" | \"inline\" opens a Word equation",
+  "//   $0 $1 ${0:default} are tabstops; [[0]] inserts a regex capture",
+  "//   replacement is LaTeX; it is converted to a Word equation on expansion",
+  "export default [",
+];
+
+for (const s of unique) {
+  const fields = [];
+  if (s.isRegex && typeof s.trigger === "string") {
+    // Emit a real regex literal: /pattern/flags
+    const body = s.trigger.replace(/^\//, "").replace(/\/[a-z]*$/, "");
+    const flags = (s.trigger.match(/\/([a-z]*)$/) || [, ""])[1];
+    fields.push(`trigger: /${body}/${flags}`);
+  } else {
+    fields.push(`trigger: ${quote(s.trigger)}`);
+  }
+  fields.push(`replacement: ${quote(s.replacement)}`);
+  if (s.options) fields.push(`options: ${quote(s.options)}`);
+  if (s.priority) fields.push(`priority: ${s.priority}`);
+  if (s.action) fields.push(`action: ${quote(s.action)}`);
+  if (s.description) fields.push(`description: ${quote(s.description)}`);
+  lines.push(`  {${fields.join(", ")}},`);
+}
+lines.push("];", "");
+
+const outputPath = outputPathArg ?? path.join("addin", "snippets", "snippets.js");
+fs.writeFileSync(outputPath, lines.join("\n"), "utf8");
+console.log(
+  `Wrote ${unique.length} snippets to ${outputPath}\nSkipped ${skipped.length}: ${skipped.join(", ")}`,
+);
+

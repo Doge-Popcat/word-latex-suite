@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LaTeX Suite</title>
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main id="app">
+      <header class="bar">
+        <div class="brand">
+          <span class="logo">∑</span>
+          <span>LaTeX Suite</span>
+        </div>
+        <div class="modes" role="group" aria-label="插入方式">
+          <button id="mode-inline" class="mode is-active" type="button">行内</button>
+          <button id="mode-display" class="mode" type="button">行间</button>
+        </div>
+      </header>
+
+      <section class="editor">
+        <textarea
+          id="input"
+          spellcheck="false"
+          autocomplete="off"
+          rows="3"
+          placeholder="输入 LaTeX 简写，Tab 展开，Enter 插入"
+        ></textarea>
+        <div id="status" class="status" aria-live="polite"></div>
+      </section>
+
+      <section id="preview" class="preview" aria-label="预览"></section>
+
+      <section class="actions">
+        <button id="insert" class="primary" type="button">
+          插入公式 <kbd>Enter</kbd>
+        </button>
+        <button id="convert" type="button" title="把文档中选中的 LaTeX 文本替换为 Word 公式">
+          转换选中文本
+        </button>
+      </section>
+
+      <details class="help">
+        <summary>简写速查 / 快捷键</summary>
+        <div class="help-body">
+          <table>
+            <tbody>
+              <tr><td><code>dm</code> + Tab</td><td>切换到行间公式模式</td></tr>
+              <tr><td><code>mk</code> + Tab</td><td>切换到行内公式模式</td></tr>
+              <tr><td><code>//</code></td><td>分式</td></tr>
+              <tr><td><code>sq</code></td><td>根号</td></tr>
+              <tr><td><code>rd</code></td><td>上标</td></tr>
+              <tr><td><code>_</code></td><td>下标</td></tr>
+              <tr><td><code>@a</code> … <code>@z</code></td><td>希腊字母</td></tr>
+              <tr><td><code>int</code> / <code>sum</code></td><td>积分 / 求和</td></tr>
+              <tr><td><code>pmat</code></td><td>矩阵</td></tr>
+              <tr><td><code>tayl</code></td><td>泰勒展开</td></tr>
+            </tbody>
+          </table>
+          <p class="muted">
+            Tab / Shift+Tab 在占位符间跳转；<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 强制插入行间公式；
+            <kbd>Esc</kbd> 清空。
+          </p>
+        </div>
+      </details>
+    </main>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

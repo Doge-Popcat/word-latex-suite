@@ -1,0 +1,18 @@
+{
+  "name": "word-latex-suite",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LaTeX Suite style math input for Microsoft Word",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node tools/copy-assets.mjs",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "start": "npm run build && node tools/serve.mjs",
+    "gen:snippets": "node tools/gen-snippets.mjs",
+    "gen:defaults": "node tools/convert-obsidian-snippets.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.6.3"
+  }
+}
