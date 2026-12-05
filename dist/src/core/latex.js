@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxagkiaw";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxagkiaw";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxagqr1s";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxagqr1s";
 function isEmptyNode(node) {
     if (node.type === "run")
         return node.text === "";
@@ -932,7 +932,7 @@ function linearNode(node) {
             // Empty operand: emit the operator as literal text so Word does not
             // create a nary with an empty (dotted) operand slot.
             if (!body)
-                return '"' + node.chr + '"' + sub + sup;
+                return (sub || sup) ? node.chr + sub + sup : '"' + node.chr + '"';
             // Exactly one space before the operand; extra spaces make Word bind the
             // space as the operand and leave an empty nary slot behind.
             return node.chr + sub + sup + " " + body;

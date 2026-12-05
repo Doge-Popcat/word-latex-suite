@@ -931,7 +931,7 @@ function linearNode(node: MathNode): string {
       const body = toUnicodeMath(node.body).trimStart();
       // Empty operand: emit the operator as literal text so Word does not
       // create a nary with an empty (dotted) operand slot.
-      if (!body) return '"' + node.chr + '"' + sub + sup;
+      if (!body) return (sub || sup) ? node.chr + sub + sup : '"' + node.chr + '"';
       // Exactly one space before the operand; extra spaces make Word bind the
       // space as the operand and leave an empty nary slot behind.
       return node.chr + sub + sup + " " + body;
@@ -1048,4 +1048,5 @@ function htmlNode(node: MathNode): string {
       return "";
   }
 }
+
 

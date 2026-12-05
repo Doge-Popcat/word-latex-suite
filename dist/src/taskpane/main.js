@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxagkiaw";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxagkiaw";
-import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxagkiaw";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxagkiaw";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxagqr1s";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxagqr1s";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxagqr1s";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxagqr1s";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 function triggerToString(trigger) {
@@ -753,6 +753,9 @@ document.getElementById("settings-save")?.addEventListener("click", () => {
     localStorage.setItem("ls-trigger-mode", triggerMode);
     localStorage.setItem("ls-chemistry-font", font);
     setChemistryFont(font);
+    localStorage.setItem("ls-math-font", setMathFontEl.value);
+    localStorage.setItem("ls-markdown", JSON.stringify(readMarkdownSettings()));
+    sendSettings();
     settingsWorking = collectSnippetList();
     snippets = sortSnippets(settingsWorking);
     persistSnippets(snippets);

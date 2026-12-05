@@ -802,6 +802,9 @@ document.getElementById("settings-save")?.addEventListener("click", () => {
   localStorage.setItem("ls-trigger-mode", triggerMode);
   localStorage.setItem("ls-chemistry-font", font);
   setChemistryFont(font);
+  localStorage.setItem("ls-math-font", setMathFontEl.value);
+  localStorage.setItem("ls-markdown", JSON.stringify(readMarkdownSettings()));
+  sendSettings();
 
   settingsWorking = collectSnippetList();
   snippets = sortSnippets(settingsWorking);
@@ -854,5 +857,6 @@ if (typeof Office !== "undefined") {
 } else {
   setStatus("浏览器预览模式：插入功能需在 Word 中运行");
 }
+
 
 
