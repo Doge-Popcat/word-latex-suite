@@ -11,25 +11,17 @@ namespace WordLatexVsto
     /// </summary>
     internal static class MarkdownFormatter
     {
-        private static readonly Regex Bold = new Regex(@"\*\*(\S(?:[^*
-]*?\S)?)\*\*$");
-        private static readonly Regex Highlight = new Regex(@"==(\S(?:[^=
-]*?\S)?)==$");
-        private static readonly Regex Strike = new Regex(@"~~(\S(?:[^~
-]*?\S)?)~~$");
-        private static readonly Regex Code = new Regex(@"`(\S(?:[^`
-]*?\S)?)`$");
-        private static readonly Regex Italic = new Regex(@"(?<!\*)\*(\S(?:[^*
-]*?\S)?)\*(?!\*)");
-        private static readonly Regex ItalicUnder = new Regex(@"(?<!_)_(\S(?:[^_
-]*?\S)?)_(?!_)");
+        private static readonly Regex Bold = new Regex(@"\*\*(\S(?:[^*\r\n]*?\S)?)\*\*$");
+        private static readonly Regex Highlight = new Regex(@"==(\S(?:[^=\r\n]*?\S)?)==$");
+        private static readonly Regex Strike = new Regex(@"~~(\S(?:[^~\r\n]*?\S)?)~~$");
+        private static readonly Regex Code = new Regex(@"`(\S(?:[^`\r\n]*?\S)?)`$");
+        private static readonly Regex Italic = new Regex(@"(?<!\*)\*(\S(?:[^*\r\n]*?\S)?)\*(?!\*)");
+        private static readonly Regex ItalicUnder = new Regex(@"(?<!_)_(\S(?:[^_\r\n]*?\S)?)_(?!_)");
         private static readonly Regex Heading = new Regex(@"^(#{1,6})\s");
         private static readonly Regex Bullet = new Regex(@"^[-*]\s");
         private static readonly Regex Numbered = new Regex(@"^\d+\.\s");
         private static readonly Regex Quote = new Regex(@"^>>\s");
-        private static readonly Regex Link = new Regex(@"\[([^\]
-]+)\]\(([^)
-]+)\)$");
+        private static readonly Regex Link = new Regex(@"\[([^\]\r\n]+)\]\(([^)\r\n]+)\)$");
         private static readonly Regex Rule = new Regex(@"^(-{3,}|\*{3,}|_{3,})$");
         private static bool inCodeBlock;
 
@@ -73,12 +65,11 @@ namespace WordLatexVsto
                 string text = paragraph.Text ?? "";
                 if (text.EndsWith("\r")) text = text.Substring(0, text.Length - 1);
                 if (offset > text.Length) offset = text.Length;
-                string rawBefore = text.Substring(0, offset);
-                string before = rawBefore.TrimEnd();
+                string before = text.Substring(0, offset).TrimEnd();
                 if (!Options.Enabled) return false;
 
                 // Fenced code: a paragraph holding only ``` toggles the mode.
-                string trimmed = rawBefore.Trim();
+                string trimmed = before.Trim();
                 if (Options.CodeBlock && trimmed == "```")
                 {
                     inCodeBlock = !inCodeBlock;
@@ -95,7 +86,7 @@ namespace WordLatexVsto
                 // Paragraph-level markers, applied right after the space.
                 if (Options.Heading)
                 {
-                    Match heading = Heading.Match(rawBefore);
+                    Match heading = Heading.Match(before);
                     if (heading.Success) return ApplyHeading(app, paragraph, start, heading.Length, heading.Groups[1].Length);
                 }
 
@@ -105,12 +96,12 @@ namespace WordLatexVsto
                 // handling takes precedence and fights the formatter.
                 if (Options.List)
                 {
-                    Match numbered = Numbered.Match(rawBefore);
+                    Match numbered = Numbered.Match(before);
                     if (numbered.Success) return ApplyList(app, paragraph, start, numbered.Length, false);
                 }
                 if (Options.Quote)
                 {
-                    Match quote = Quote.Match(rawBefore);
+                    Match quote = Quote.Match(before);
                     if (quote.Success) return ApplyQuote(app, paragraph, start, quote.Length);
                 }
 
@@ -223,8 +214,6 @@ namespace WordLatexVsto
         }
     }
 }
-
-
 
 
 
