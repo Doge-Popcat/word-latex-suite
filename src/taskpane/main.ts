@@ -4,7 +4,7 @@ import { parseLatex, toHtml, toWordFragment } from "../core/latex.js";
 import { bytesToBase64, equationDocx } from "../core/docx.js";
 
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
-const BUILD = "b29";
+const BUILD = "b30";
 
 const input = document.getElementById("input") as HTMLTextAreaElement;
 const preview = document.getElementById("preview") as HTMLElement;
@@ -363,15 +363,16 @@ async function insertAtSelection(latex: string, display: boolean): Promise<void>
   try {
     await Word.run(async (context: any) => {
       const selection = context.document.getSelection();
-      const range = selection.insertFileFromBase64(base64, "Replace");
+      selection.insertFileFromBase64(base64, "Replace");
       await context.sync();
-      // The inserted .docx ends with an empty paragraph, so the range end is
-      // outside the math zone (and on the line after a display equation).
+      // The inserted .docx ends with an empty paragraph: move the caret to its
+      // start so it is outside the equation and normal typing works.
       try {
-        range.getRange("End").select();
+        const last = context.document.body.paragraphs.getLast();
+        last.getRange("Start").select();
         await context.sync();
       } catch {
-        // Older hosts may not expose Range.getRange; leave the caret as is.
+        // Leave Word's default selection if the host lacks these APIs.
       }
     });
     return;
