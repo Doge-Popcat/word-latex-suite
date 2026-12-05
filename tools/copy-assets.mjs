@@ -10,8 +10,10 @@ const assetsOut = path.join(root, "dist", "assets");
 
 for (const dir of [paneOut, cmdOut, assetsOut]) fs.mkdirSync(dir, { recursive: true });
 
-for (const file of ["index.html", "styles.css"]) {
-  fs.copyFileSync(path.join(paneSrc, file), path.join(paneOut, file));
+for (const file of fs.readdirSync(paneSrc)) {
+  if (file.endsWith(".html") || file.endsWith(".css")) {
+    fs.copyFileSync(path.join(paneSrc, file), path.join(paneOut, file));
+  }
 }
 
 if (fs.existsSync(cmdSrc)) {

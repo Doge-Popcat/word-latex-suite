@@ -1,6 +1,7 @@
 import { DEFAULT_SNIPPETS } from "../core/default-snippets.js";
 import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js";
-import { latexToOoxml, parseLatex, toHtml, toWordFragment } from "../core/latex.js";
+import { parseLatex, toHtml, toWordFragment } from "../core/latex.js";
+import { bytesToBase64, equationDocx } from "../core/docx.js";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
 const input = document.getElementById("input");
 const preview = document.getElementById("preview");
@@ -61,7 +62,9 @@ function applyExpansion(expansion) {
         tabstops = [];
         tabIndex = -1;
         input.setSelectionRange(expansion.caret, expansion.caret);
-        setStatus(expansion.action === "display" ? "行间公式模式：输入内容后按 Enter" : "行内公式模式：输入内容后按 Enter");
+        setStatus(expansion.action === "display"
+            ? "行间公式模式：输入内容后按 Enter"
+            : "行内公式模式：输入内容后按 Enter");
         scheduleRender();
         return;
     }
@@ -83,31 +86,29 @@ function adjustTabstops(editStart, removed, inserted) {
     if (!tabstops.length)
         return;
     const delta = inserted - removed;
-    tabstops = tabstops.map((t) => {
-        if (t.start >= editStart + removed) {
-            return { ...t, start: t.start + delta, end: t.end + delta };
+    tabstops = tabstops.map((tabstop) => {
+        if (tabstop.start >= editStart + removed) {
+            return { ...tabstop, start: tabstop.start + delta, end: tabstop.end + delta };
         }
-        if (t.start <= editStart && t.end >= editStart) {
-            return { ...t, end: Math.max(t.start, t.end + delta) };
+        if (tabstop.start <= editStart && tabstop.end >= editStart) {
+            return { ...tabstop, end: Math.max(tabstop.start, tabstop.end + delta) };
         }
-        return t;
+        return tabstop;
     });
 }
 input.addEventListener("input", () => {
     const value = input.value;
-    // Derive the single edit from the common prefix/suffix.
     let prefix = 0;
-    while (prefix < lastValue.length && prefix < value.length && lastValue[prefix] === value[prefix])
+    while (prefix < lastValue.length && prefix < value.length && lastValue[prefix] === value[prefix]) {
         prefix++;
+    }
     let suffix = 0;
     while (suffix < lastValue.length - prefix &&
         suffix < value.length - prefix &&
         lastValue[lastValue.length - 1 - suffix] === value[value.length - 1 - suffix]) {
         suffix++;
     }
-    const removed = lastValue.length - prefix - suffix;
-    const inserted = value.length - prefix - suffix;
-    adjustTabstops(prefix, removed, inserted);
+    adjustTabstops(prefix, lastValue.length - prefix - suffix, value.length - prefix - suffix);
     lastValue = value;
     scheduleRender();
 });
@@ -133,7 +134,6 @@ input.addEventListener("keydown", (event) => {
             applyExpansion(expansion);
             return;
         }
-        // No snippet: insert an indent so Tab still does something useful.
         input.setRangeText("  ", caret, caret, "end");
         lastValue = input.value;
         scheduleRender();
@@ -163,29 +163,23 @@ function errorText(error) {
         return error.message;
     return String(error);
 }
-/**
- * Insert an equation at the current selection.
- * The flat OPC package is the documented `insertOoxml` shape; older builds can
- * prefer a bare paragraph fragment, so fall back to it when the first attempt
- * fails.
- */
+/** Insert an equation at the current selection, as native Word OMML. */
 async function insertAtSelection(latex, display) {
-    const packageXml = latexToOoxml(latex, display);
+    // insertFileFromBase64 is more reliable than insertOoxml for equations in
+    // Word desktop, so wrap the OMML in a tiny .docx and insert that.
+    const base64 = bytesToBase64(equationDocx(toWordFragment(parseLatex(latex), display)));
     try {
         await Word.run(async (context) => {
-            const range = context.document.getSelection();
-            range.insertOoxml(packageXml, Word.InsertLocation.replace);
+            context.document.getSelection().insertFileFromBase64(base64, "Replace");
             await context.sync();
         });
         return;
     }
-    catch (firstError) {
-        console.warn("insertOoxml with package failed, retrying with fragment", firstError);
+    catch (error) {
+        console.warn("selection.insertFileFromBase64 failed", error);
     }
-    const fragment = toWordFragment(parseLatex(latex), display);
     await Word.run(async (context) => {
-        const range = context.document.getSelection();
-        range.insertOoxml(fragment, Word.InsertLocation.replace);
+        context.document.body.insertFileFromBase64(base64, "End");
         await context.sync();
     });
 }
@@ -199,6 +193,9 @@ async function insertEquation(target) {
         setStatus("先输入一个 LaTeX 公式", true);
         return;
     }
+    // Hand focus back to the document before inserting.
+    input.blur();
+    document.activeElement?.blur();
     try {
         await insertAtSelection(latex, target === "display");
         input.value = "";
@@ -244,7 +241,6 @@ if (typeof Office !== "undefined") {
         if (info && info.host === Office.HostType.Word) {
             officeReady = true;
             setStatus(`${snippets.length} 条 LaTeX Suite 片段已载入`);
-            input.focus();
         }
         else {
             setStatus("浏览器预览模式：插入功能需在 Word 中运行");
@@ -254,4 +250,3 @@ if (typeof Office !== "undefined") {
 else {
     setStatus("浏览器预览模式：插入功能需在 Word 中运行");
 }
-input.focus();

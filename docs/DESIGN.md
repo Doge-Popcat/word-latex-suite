@@ -40,12 +40,16 @@ Word 的情况不同：Word 有**原生公式对象**（OMML），理想结果�
    ├─ latex.ts    LaTeX → AST → OMML XML
    │                 \frac{a}{b} → <m:f><m:num>a</m:num><m:den>b</m:den></m:f>
    │
-   ├─ toOoxml()   包成 flat OPC（Word.Range.insertOoxml 要求的格式）
+   ├─ docx.ts     把 OMML 包成最小 .docx（ZIP + base64）
    │
-   └─ Word.run → range.insertOoxml(xml, "Replace")
+   └─ Word.run → range.insertFileFromBase64(docx, "Replace")
 ```
 
 预览走同一条解析链路，只是把 AST 渲染成 HTML/CSS（`toHtml`），因此**预览与插入结果共享语义**。
+
+> 实测：Word 16.0.17932 会以 `GeneralException` 拒绝 `insertOoxml`（即使是 Word 自己
+> `getOoxml()` 生成的包也可能被拒），但对同一个 OMML 包成的 .docx 调用
+> `insertFileFromBase64` 可以稳定插入。因此正式路径改用后者。
 
 ## 4. 为什么是「LaTeX → OMML」而不是「LaTeX → Word 线性格式 + BuildUp」
 
@@ -57,8 +61,8 @@ Word 的 `OMath.BuildUp()` 只识别 **UnicodeMath**，不识别 LaTeX 宏：
 所以要么写一个「LaTeX → UnicodeMath」翻译器再交给 Word 构建，要么直接产出 OMML。后者：
 
 - 不依赖 Word 的隐式语法，分式/根式/矩阵/定界符都能精确控制；
-- 生成结果可以直接用 Word 打开验证（`omml-test.docx` 的 10 个样例全部被识别为原生公式）；
-- Office.js 端只需要 `insertOoxml`，不需要也不存在 BuildUp 调用。
+- 生成结果可以直接用 Word 打开验证（`tools/test-omml-word.ps1` 的 10 个样例全部被识别为原生公式）；
+- 插入端只需要一个 .docx，不依赖 Word 的 BuildUp 或 OOXML 包解析。
 
 ## 5. 关键实现点
 

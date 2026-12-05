@@ -1,4 +1,5 @@
 import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js";
 const STOP = Symbol("stop");
 /** Parse a LaTeX fragment into an AST. */
 export function parseLatex(src) {
@@ -608,29 +609,19 @@ export function toWordFragment(nodes, display) {
     return `<w:p xmlns:w="${W_NS}" xmlns:m="${M_NS}">${math}</w:p>`;
 }
 /**
- * Build a flat OPC package (the format `Word.Range.insertOoxml` expects).
- * A bare `<w:p>` fragment cannot be inserted with COM's InsertXML and is not
- * reliably accepted by Office.js, so we always ship a complete package.
+ * Build a flat OPC package (the format `insertOoxml` expects).
+ *
+ * The skeleton comes from Word itself (Range.WordOpenXML of a document with an
+ * equation) so the package has exactly the parts, relationships and processing
+ * instructions the host produces; only the body is replaced.
  */
 export function toOoxml(nodes, display) {
-    const paragraph = toWordFragment(nodes, display)
-        .replace(/^<w:p[^>]*>/, "<w:p>")
-        .replace(/<\/w:p>$/, "");
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">
-<pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml" pkg:padding="512">
-<pkg:xmlData>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-</Relationships>
-</pkg:xmlData>
-</pkg:part>
-<pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
-<pkg:xmlData>
-<w:document xmlns:w="${W_NS}" xmlns:m="${M_NS}"><w:body>${paragraph}</w:body></w:document>
-</pkg:xmlData>
-</pkg:part>
-</pkg:package>`;
+    const paragraph = toWordFragment(nodes, display).replace(/^<w:p[^>]*>/, "<w:p>");
+    return FLAT_OPC_TEMPLATE.replace(/^\uFEFF/, "").replace("__BODY__", paragraph);
+}
+/** Wrap a WordprocessingML paragraph in the Word flat-OPC package skeleton. */
+export function wrapPackage(paragraphXml) {
+    return FLAT_OPC_TEMPLATE.replace("__BODY__", paragraphXml);
 }
 /** Convenience: LaTeX -> WordprocessingML fragment. */
 export function latexToOoxml(latex, display) {
