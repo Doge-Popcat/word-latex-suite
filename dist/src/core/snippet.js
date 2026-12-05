@@ -4,6 +4,9 @@
  * The engine works on plain text + caret offset, which makes it usable in the
  * task pane (and unit-testable without Word).
  */
+import { SYMBOLS } from "./symbols.js?v=mxa99ga6";
+/** Command names that must not be re-expanded from their own tail. */
+const KNOWN_COMMANDS = new Set(Object.keys(SYMBOLS).map((name) => name.toLowerCase()));
 const MARK_START = "\uE000";
 const MARK_END = "\uE001";
 /** Sort snippets by priority (desc), preserving file order for ties. */
@@ -138,13 +141,16 @@ export function expandAtCaret(input, caret, defs) {
         const match = matchSnippet(def, before);
         if (!match)
             continue;
-        // Never match inside an existing macro: "\oint" must not be re-expanded by
-        // "oint", "\iiint" not by "iint", "\cdot" not by "cdot", etc. Only command
-        // words (matches starting with a letter) need this check; symbol triggers
-        // such as "@b" are fine right after another macro ("\alpha@b").
+        // Never re-expand a command from its own tail ("\oint" must not become
+        // "\o\int", "\iiint" not "\i\iint"), but allow triggers that merely follow
+        // another command ("\Gamma" + "inn" -> "\Gamma\int").
         const matchStart = caret - match.length;
-        if (/^[A-Za-z]/.test(before.slice(matchStart)) && insideMacro(before, matchStart))
-            continue;
+        const backslash = before.lastIndexOf("\\", matchStart);
+        if (backslash >= 0) {
+            const command = before.slice(backslash + 1, caret);
+            if (/^[A-Za-z]+$/.test(command) && KNOWN_COMMANDS.has(command.toLowerCase()))
+                continue;
+        }
         if (!best ||
             (def.priority ?? 0) > (best.def.priority ?? 0) ||
             ((def.priority ?? 0) === (best.def.priority ?? 0) && match.length > best.match.length)) {

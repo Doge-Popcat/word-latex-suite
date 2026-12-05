@@ -208,7 +208,6 @@ input.addEventListener("input", () => {
  */
 function tryInstantExpand(): boolean {
   if (!instant) return false;
-  if (caretInTabstop()) return false;
   const value = input.value;
   const caret = input.selectionStart ?? value.length;
   if (caret === 0) return false;

@@ -5,6 +5,11 @@
  * task pane (and unit-testable without Word).
  */
 
+import { SYMBOLS } from "./symbols.js";
+
+/** Command names that must not be re-expanded from their own tail. */
+const KNOWN_COMMANDS = new Set(Object.keys(SYMBOLS).map((name) => name.toLowerCase()));
+
 export interface SnippetDef {
   trigger: string | RegExp;
   replacement: string;
@@ -184,12 +189,15 @@ export function expandAtCaret(
     const match = matchSnippet(def, before);
     if (!match) continue;
 
-    // Never match inside an existing macro: "\oint" must not be re-expanded by
-    // "oint", "\iiint" not by "iint", "\cdot" not by "cdot", etc. Only command
-    // words (matches starting with a letter) need this check; symbol triggers
-    // such as "@b" are fine right after another macro ("\alpha@b").
+    // Never re-expand a command from its own tail ("\oint" must not become
+    // "\o\int", "\iiint" not "\i\iint"), but allow triggers that merely follow
+    // another command ("\Gamma" + "inn" -> "\Gamma\int").
     const matchStart = caret - match.length;
-    if (/^[A-Za-z]/.test(before.slice(matchStart)) && insideMacro(before, matchStart)) continue;
+    const backslash = before.lastIndexOf("\\", matchStart);
+    if (backslash >= 0) {
+      const command = before.slice(backslash + 1, caret);
+      if (/^[A-Za-z]+$/.test(command) && KNOWN_COMMANDS.has(command.toLowerCase())) continue;
+    }
 
     if (
       !best ||

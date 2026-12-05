@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa9269w";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa9269w";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa9269w";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa9269w";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa99ga6";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa99ga6";
+import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa99ga6";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa99ga6";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
 const BUILD = "b32";
 const input = document.getElementById("input");
@@ -190,8 +190,6 @@ input.addEventListener("input", () => {
  */
 function tryInstantExpand() {
     if (!instant)
-        return false;
-    if (caretInTabstop())
         return false;
     const value = input.value;
     const caret = input.selectionStart ?? value.length;
