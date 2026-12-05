@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa8m37l";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa8m37l";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa8m37l";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa8m37l";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa9269w";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa9269w";
+import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa9269w";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa9269w";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
 const BUILD = "b32";
 const input = document.getElementById("input");

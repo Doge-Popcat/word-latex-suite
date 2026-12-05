@@ -115,6 +115,16 @@ for (const snippet of list) {
 // ("\ointx"), so give these a trailing space.
 const symbolTriggers = new Set(["oint", "iint", "iiint", "\\oint", "\\iint", "\\iiint"]);
 for (const snippet of converted) {
+  if (typeof snippet.replacement === "string") {
+    // Upstream uses "\\," (double backslash) in a few differentials; that is a
+    // line break followed by a comma, not a thin space.
+    snippet.replacement = snippet.replacement.replace(/\\\\,/g, "\\,");
+  }
+  // `sum` should give the limits template directly, without a Tab.
+  if (snippet.trigger === "sum" || snippet.trigger === "\\sum") {
+    snippet.replacement = "\\sum_{${0:i}=${1:1}}^{${2:N}} $3";
+    snippet.options = "mA";
+  }
   if (
     typeof snippet.trigger === "string" &&
     symbolTriggers.has(snippet.trigger) &&
@@ -133,23 +143,23 @@ const extras = [
   {
     trigger: "int",
     replacement: "\\int_{${0:}}^{${1:}} $2 \\, \\mathbf{d}${3:x} $4",
-    options: "wmA",
+    options: "mA",
     description: "Integral with differential",
   },
-  { trigger: "mu", replacement: "\\mu", options: "wmA" },
-  { trigger: "nu", replacement: "\\nu", options: "wmA" },
-  { trigger: "pi", replacement: "\\pi", options: "wmA" },
-  { trigger: "rho", replacement: "\\rho", options: "wmA" },
-  { trigger: "tau", replacement: "\\tau", options: "wmA" },
-  { trigger: "sigma", replacement: "\\sigma", options: "wmA" },
-  { trigger: "lambda", replacement: "\\lambda", options: "wmA" },
-  { trigger: "omega", replacement: "\\omega", options: "wmA" },
-  { trigger: "gamma", replacement: "\\gamma", options: "wmA" },
-  { trigger: "delta", replacement: "\\delta", options: "wmA" },
-  { trigger: "theta", replacement: "\\theta", options: "wmA" },
-  { trigger: ":p", replacement: "\\varphi", options: "wmA" },
-  { trigger: "simeq", replacement: "\\simeq", options: "wmA" },
-  { trigger: "exists", replacement: "\\exists", options: "wmA" },
+  { trigger: "mu", replacement: "\\mu", options: "mA" },
+  { trigger: "nu", replacement: "\\nu", options: "mA" },
+  { trigger: "pi", replacement: "\\pi", options: "mA" },
+  { trigger: "rho", replacement: "\\rho", options: "mA" },
+  { trigger: "tau", replacement: "\\tau", options: "mA" },
+  { trigger: "sigma", replacement: "\\sigma", options: "mA" },
+  { trigger: "lambda", replacement: "\\lambda", options: "mA" },
+  { trigger: "omega", replacement: "\\omega", options: "mA" },
+  { trigger: "gamma", replacement: "\\gamma", options: "mA" },
+  { trigger: "delta", replacement: "\\delta", options: "mA" },
+  { trigger: "theta", replacement: "\\theta", options: "mA" },
+  { trigger: ":p", replacement: "\\varphi", options: "mA" },
+  { trigger: "simeq", replacement: "\\simeq", options: "mA" },
+  { trigger: "exists", replacement: "\\exists", options: "mA" },
   {
     trigger: /([A-Za-z])(\d)/,
     replacement: "[[0]]_{[[1]]}",
@@ -218,4 +228,5 @@ fs.writeFileSync(outputPath, lines.join("\n"), "utf8");
 console.log(
   `Wrote ${unique.length} snippets to ${outputPath}\nSkipped ${skipped.length}: ${skipped.join(", ")}`,
 );
+
 

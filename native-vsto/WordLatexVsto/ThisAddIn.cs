@@ -113,31 +113,48 @@ namespace WordLatexVsto
             }
         }
 
+        private static bool EndsWithTrigger(string text, string trigger, out int length)
+        {
+            length = 0;
+            if (text.EndsWith(trigger + " "))
+            {
+                length = trigger.Length + 1;
+                return true;
+            }
+            if (!text.EndsWith(trigger)) return false;
+            int index = text.Length - trigger.Length;
+            if (index > 0)
+            {
+                char prev = text[index - 1];
+                if (char.IsLetterOrDigit(prev) || prev == '\\') return false;
+            }
+            length = trigger.Length;
+            return true;
+        }
+
         private void Poll()
         {
-            if (suppress || paneOpen) return;
+            if (suppress) return;
             try
             {
                 Word.Selection selection = Application.Selection;
                 if (selection == null) return;
                 int caret = selection.Start;
-                if (caret < 3) return;
+                if (caret < 2) return;
                 Word.Document document = selection.Document;
                 if (document == null) return;
 
                 int from = Math.Max(0, caret - 64);
                 string window = document.Range(from, caret).Text.ToLowerInvariant();
 
-                int displayAt = window.LastIndexOf(displayTrigger + " ");
-                int inlineAt = window.LastIndexOf(inlineTrigger + " ");
-                if (displayAt < 0 && inlineAt < 0) return;
+                int displayLength;
+                int inlineLength;
+                bool display = EndsWithTrigger(window, displayTrigger, out displayLength);
+                bool inline = EndsWithTrigger(window, inlineTrigger, out inlineLength);
+                if (!display && !inline) return;
 
-                bool display = displayAt >= inlineAt;
-                int at = display ? displayAt : inlineAt;
-                int length = (display ? displayTrigger.Length : inlineTrigger.Length) + 1;
-                if (window.Length - (at + length) > 8) return;
-
-                BeginFormula(document, from + at + length, display);
+                int length = display ? displayLength : inlineLength;
+                BeginFormula(document, from + window.Length, display, length);
             }
             catch (Exception ex)
             {
@@ -145,17 +162,16 @@ namespace WordLatexVsto
             }
         }
 
-        private void BeginFormula(Word.Document document, int caret, bool display)
+        private void BeginFormula(Word.Document document, int caret, bool display, int deleteLength)
         {
             suppress = true;
             paneOpen = true;
             try
             {
-                int length = (display ? displayTrigger.Length : inlineTrigger.Length) + 1;
-                if (caret - length < 0) return;
-                document.Range(caret - length, caret).Delete();
+                if (caret - deleteLength < 0) return;
+                document.Range(caret - deleteLength, caret).Delete();
 
-                pendingPosition = caret - length;
+                pendingPosition = caret - deleteLength;
                 pendingDisplay = display;
                 pendingValid = true;
 

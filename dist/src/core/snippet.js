@@ -41,8 +41,6 @@ function matchSnippet(def, before) {
         const prev = before[before.length - trigger.length - 1];
         if (prev === "\\" && !trigger.startsWith("\\"))
             return null;
-        if ((def.options ?? "").includes("w") && /[A-Za-z0-9_]/.test(prev))
-            return null;
     }
     return { length: trigger.length, captures: [] };
 }
