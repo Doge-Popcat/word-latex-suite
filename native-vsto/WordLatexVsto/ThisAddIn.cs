@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Office = Microsoft.Office.Core;
 using Word = Microsoft.Office.Interop.Word;
 
 namespace WordLatexVsto
@@ -33,6 +34,8 @@ namespace WordLatexVsto
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern IntPtr SetFocus(IntPtr hWnd);
 
+        internal static void LogRibbon(string message) { Log(message); }
+
         private static void Log(string message)
         {
             try
@@ -52,10 +55,11 @@ namespace WordLatexVsto
                 LoadConfig();
 
                 host = new WebViewHost { Dock = DockStyle.Fill };
-                host.Message += OnHostMessage;
                 pane = this.CustomTaskPanes.Add(host, "LaTeX 公式输入");
+                pane = this.CustomTaskPanes.Add(host, "LaTeX 鍏紡杈撳叆");
                 pane.Width = 480;
                 pane.Visible = false;
+                AddToolbar();
                 host.Initialize("http://localhost:3001/src/taskpane/index.html?host=webview2&v=" + DateTime.Now.Ticks);
                 pane.VisibleChanged += delegate
                 {
@@ -280,7 +284,7 @@ namespace WordLatexVsto
         {
             Word.Document document = Application.ActiveDocument;
             Word.UndoRecord undo = Application.UndoRecord;
-            undo.StartCustomRecord("Word LaTeX 公式");
+            undo.StartCustomRecord("Word LaTeX 鍏紡");
             try
             {
                 if (!display && !string.IsNullOrWhiteSpace(linear))
@@ -352,6 +356,113 @@ namespace WordLatexVsto
             }
         }
 
+        private Office.CommandBarButton toolbarOpen;
+        private Office.CommandBarButton toolbarConvert;
+
+        private void AddToolbar()
+        {
+            try
+            {
+                Office.CommandBar bar;
+                try
+                {
+                    bar = Application.CommandBars["LaTeX Suite"];
+                }
+                catch
+                {
+                    bar = Application.CommandBars.Add("LaTeX Suite", Office.MsoBarPosition.msoBarTop, false, true);
+                }
+                bar.Visible = true;
+                if (bar.Controls.Count == 0)
+                {
+                    toolbarOpen = (Office.CommandBarButton)bar.Controls.Add(
+                        Office.MsoControlType.msoControlButton, Type.Missing, Type.Missing, Type.Missing, true);
+                    toolbarOpen.Caption = "公式输入";
+                    toolbarOpen.Tag = "open";
+                    toolbarOpen.Click += OnToolbarOpen;
+
+                    toolbarConvert = (Office.CommandBarButton)bar.Controls.Add(
+                        Office.MsoControlType.msoControlButton, Type.Missing, Type.Missing, Type.Missing, true);
+                    toolbarConvert.Caption = "转换选中";
+                    toolbarConvert.Tag = "convert";
+                    toolbarConvert.Click += OnToolbarConvert;
+                }
+                Log("toolbar ok");
+            }
+            catch (Exception ex)
+            {
+                Log("toolbar: " + ex);
+            }
+        }
+
+        private void OnToolbarOpen(Office.CommandBarButton ctrl, ref bool cancelDefault)
+        {
+            OpenPaneManual();
+        }
+
+        private void OnToolbarConvert(Office.CommandBarButton ctrl, ref bool cancelDefault)
+        {
+            ConvertSelectionToMath();
+        }
+
+        protected override Microsoft.Office.Core.IRibbonExtensibility CreateRibbonExtensibilityObject()
+        {
+            return new Ribbon(this);
+        }
+
+        public void OpenPaneManual()
+        {
+            try
+            {
+                pendingPosition = Application.Selection.Start;
+                pendingValid = true;
+                pendingMode = "inline";
+                pendingDisplay = false;
+                if (pane == null) return;
+                pane.Visible = true;
+                if (paneReady)
+                {
+                    string json = "{\"type\":\"open\",\"mode\":\"inline\",\"chemFont\":\"" +
+                        chemistryFont.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"}";
+                    host.Post(json);
+                }
+                else
+                {
+                    pendingOpen = true;
+                }
+                host.FocusContent();
+                Log("manual open at " + pendingPosition);
+            }
+            catch (Exception ex)
+            {
+                Log("manual open: " + ex);
+            }
+        }
+
+        public void ConvertSelectionToMath()
+        {
+            try
+            {
+                Word.Document document = Application.ActiveDocument;
+                Word.Range selection = Application.Selection.Range;
+                string text = selection.Text;
+                if (string.IsNullOrWhiteSpace(text)) return;
+                string latex = text.Trim();
+                string linear = LatexLinear.Convert(latex);
+                selection.Text = linear;
+                Word.Range equation = document.Range(selection.Start, selection.Start + linear.Length);
+                document.OMaths.Add(equation);
+                Word.OMath math = document.OMaths[document.OMaths.Count];
+                math.BuildUp();
+                math.Type = Word.WdOMathType.wdOMathInline;
+                Log("converted selection: " + latex);
+            }
+            catch (Exception ex)
+            {
+                Log("convert selection: " + ex);
+            }
+        }
+
         private void InternalStartup()
         {
             this.Startup += new EventHandler(ThisAddIn_Startup);
@@ -359,3 +470,5 @@ namespace WordLatexVsto
         }
     }
 }
+
+
