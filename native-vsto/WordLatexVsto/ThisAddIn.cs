@@ -116,20 +116,18 @@ namespace WordLatexVsto
         private static bool EndsWithTrigger(string text, string trigger, out int length)
         {
             length = 0;
-            if (text.EndsWith(trigger + " "))
+            if (text.Length >= trigger.Length + 1 &&
+                text.EndsWith(trigger + " ", StringComparison.OrdinalIgnoreCase))
             {
                 length = trigger.Length + 1;
                 return true;
             }
-            if (!text.EndsWith(trigger)) return false;
-            int index = text.Length - trigger.Length;
-            if (index > 0)
+            if (text.EndsWith(trigger, StringComparison.OrdinalIgnoreCase))
             {
-                char prev = text[index - 1];
-                if (char.IsLetterOrDigit(prev) || prev == '\\') return false;
+                length = trigger.Length;
+                return true;
             }
-            length = trigger.Length;
-            return true;
+            return false;
         }
 
         private void Poll()
@@ -145,16 +143,20 @@ namespace WordLatexVsto
                 if (document == null) return;
 
                 int from = Math.Max(0, caret - 64);
-                string window = document.Range(from, caret).Text.ToLowerInvariant();
+                // Use the original text: ToLowerInvariant can change the length
+                // for some characters and would delete the wrong range.
+                string text = document.Range(from, caret).Text;
+                int actualStart = caret - text.Length;
+                if (actualStart < 0) actualStart = 0;
 
                 int displayLength;
                 int inlineLength;
-                bool display = EndsWithTrigger(window, displayTrigger, out displayLength);
-                bool inline = EndsWithTrigger(window, inlineTrigger, out inlineLength);
+                bool display = EndsWithTrigger(text, displayTrigger, out displayLength);
+                bool inline = EndsWithTrigger(text, inlineTrigger, out inlineLength);
                 if (!display && !inline) return;
 
                 int length = display ? displayLength : inlineLength;
-                BeginFormula(document, from + window.Length, display, length);
+                BeginFormula(document, caret, display, length);
             }
             catch (Exception ex)
             {
@@ -169,7 +171,15 @@ namespace WordLatexVsto
             try
             {
                 if (caret - deleteLength < 0) return;
-                document.Range(caret - deleteLength, caret).Delete();
+                Word.Range target = document.Range(caret - deleteLength, caret);
+                string written = target.Text.TrimEnd();
+                string expected = display ? displayTrigger : inlineTrigger;
+                if (!written.EndsWith(expected, StringComparison.OrdinalIgnoreCase))
+                {
+                    Log("trigger mismatch, skip: [" + written + "]");
+                    return;
+                }
+                target.Delete();
 
                 pendingPosition = caret - deleteLength;
                 pendingDisplay = display;
