@@ -211,6 +211,7 @@
     <Compile Include="FormulaForm.cs" />
     <Compile Include="WebViewHost.cs" />
     <Compile Include="Ribbon.cs" />
+    <Compile Include="MarkdownFormatter.cs" />
     <Compile Include="ThisAddIn.cs">
       <SubType>Code</SubType>
     </Compile>
@@ -302,5 +303,6 @@
     <Copy SourceFiles="D:\VS community\product\Common7\IDE\PrivateAssemblies\WebView2Loader.dll" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
   </Target>
 </Project>
+
 
 
