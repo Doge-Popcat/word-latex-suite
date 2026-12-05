@@ -176,6 +176,7 @@ export const DEFAULT_SNIPPETS: SnippetDef[] = [
   {trigger: "lr|", replacement: "\\left| $0 \\right| $1", options: "mA"},
   {trigger: "lra", replacement: "\\left< $0 \\right> $1", options: "mA"},
   {trigger: "tayl", replacement: "${0:f}(${1:x} + ${2:h}) = ${0:f}(${1:x}) + ${0:f}'(${1:x})${2:h} + ${0:f}''(${1:x}) \\frac{${2:h}^{2}}{2!} + \\dots$3", options: "mA", description: "Taylor expansion"},
+  {trigger: "int", replacement: "\\int", options: "wmA", description: "Integral"},
   {trigger: "text", replacement: "\\text{$0}$1", options: "mA", priority: -1},
   {trigger: "\"", replacement: "\\text{$0}$1", options: "mA", priority: -1},
   {trigger: /([a-zA-Z])dot/, replacement: "\\dot{[[0]]}", options: "rmA", priority: -1},

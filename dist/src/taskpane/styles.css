@@ -315,7 +315,7 @@ code {
 
 .mnary .mlimits {
   display: inline-flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   align-items: center;
   font-size: 0.58em;
   line-height: 1.1;

@@ -112,11 +112,37 @@ input.addEventListener("input", () => {
         lastValue[lastValue.length - 1 - suffix] === value[value.length - 1 - suffix]) {
         suffix++;
     }
-    adjustTabstops(prefix, lastValue.length - prefix - suffix, value.length - prefix - suffix);
+    const removed = lastValue.length - prefix - suffix;
+    const inserted = value.length - prefix - suffix;
+    adjustTabstops(prefix, removed, inserted);
     lastValue = value;
-    autoExpand();
+    if (inserted > 0 && removed === 0)
+        autoExpand();
     scheduleRender();
 });
+/**
+ * `1//2` → `\frac{1}{2}`: when `//` is typed right after a token, take that
+ * token as the numerator. With a space before `//` the token stays outside.
+ */
+function tryFractionSugar() {
+    const value = input.value;
+    const caret = input.selectionStart ?? value.length;
+    const match = /([A-Za-z0-9]|\{[^{}]*\})\/\/$/.exec(value.slice(0, caret));
+    if (!match)
+        return false;
+    const token = match[1];
+    const start = caret - 2 - token.length;
+    const replacement = `\\frac{${token}}{}`;
+    input.value = value.slice(0, start) + replacement + value.slice(caret);
+    lastValue = input.value;
+    tabstops = [];
+    tabIndex = -1;
+    const caretPos = start + replacement.length - 1;
+    input.setSelectionRange(caretPos, caretPos);
+    setStatus(`${token}// → \\frac{${token}}{}`);
+    scheduleRender();
+    return true;
+}
 /**
  * LaTeX Suite style "type and it becomes math" behaviour:
  *  - typing a space after a snippet trigger expands it (the space is eaten);
@@ -129,6 +155,8 @@ function autoExpand() {
     if (caret === 0)
         return;
     const last = value[caret - 1];
+    if (last === "/" && tryFractionSugar())
+        return;
     if (last === " ") {
         const before = value.slice(0, caret - 1);
         const expansion = expandAtCaret(before, before.length, snippets);
@@ -163,6 +191,8 @@ input.addEventListener("keydown", (event) => {
             tabIndex = -1;
         }
         if (event.shiftKey)
+            return;
+        if (tryFractionSugar())
             return;
         const expansion = expandAtCaret(input.value, caret, snippets);
         if (expansion) {
@@ -206,13 +236,37 @@ function errorText(error) {
 }
 /** Insert an equation at the current selection, as native Word OMML. */
 async function insertAtSelection(latex, display) {
-    // insertFileFromBase64 is more reliable than insertOoxml for equations in
-    // Word desktop, so wrap the OMML in a tiny .docx and insert that.
-    const base64 = bytesToBase64(equationDocx(toWordFragment(parseLatex(latex), display)));
+    const fragment = toWordFragment(parseLatex(latex), display);
+    // Inline equations must be inserted at run level; a .docx always brings a
+    // paragraph, which would turn inline math into its own line. Try the OOXML
+    // route first for inline, and fall back to the .docx when the host refuses.
+    if (!display) {
+        const inline = fragment.replace(/^<w:p[^>]*>/, "").replace(/<\/w:p>$/, "");
+        try {
+            await Word.run(async (context) => {
+                context.document.getSelection().insertOoxml(inline, "Replace");
+                await context.sync();
+            });
+            return;
+        }
+        catch (error) {
+            console.warn("inline insertOoxml failed", error);
+        }
+    }
+    // insertFileFromBase64 is reliable for block-level equations, so wrap the
+    // OMML in a tiny .docx.
+    const base64 = bytesToBase64(equationDocx(fragment));
     try {
         await Word.run(async (context) => {
-            context.document.getSelection().insertFileFromBase64(base64, "Replace");
+            const range = context.document.getSelection().insertFileFromBase64(base64, "Replace");
             await context.sync();
+            try {
+                range.getRange("End").select();
+                await context.sync();
+            }
+            catch {
+                // Older hosts do not expose Range.getRange; leave the caret as is.
+            }
         });
         return;
     }

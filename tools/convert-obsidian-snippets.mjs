@@ -107,8 +107,14 @@ for (const snippet of list) {
 
 // Deduplicate: a literal trigger may only have one snippet; regex triggers may repeat.
 const seen = new Set();
+// Snippets the Obsidian config only has as regex/function variants, but the
+// pane needs as plain literals (typed on their own).
+const extras = [
+  { trigger: "int", replacement: "\\int", options: "wmA", description: "Integral" },
+];
+
 const unique = [];
-for (const s of converted) {
+for (const s of [...converted, ...extras]) {
   const key = `${typeof s.trigger === "string" ? "s:" + s.trigger : "r:" + s.trigger}|${s.action ?? ""}`;
   if (seen.has(key)) continue;
   seen.add(key);
