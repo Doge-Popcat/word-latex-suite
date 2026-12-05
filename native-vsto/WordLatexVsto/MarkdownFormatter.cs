@@ -11,10 +11,14 @@ namespace WordLatexVsto
     /// </summary>
     internal static class MarkdownFormatter
     {
-        private static readonly Regex Bold = new Regex(@"\*\*([^*\r\n]+)\*\*$");
-        private static readonly Regex Highlight = new Regex(@"==([^=\r\n]+)==$");
-        private static readonly Regex Strike = new Regex(@"~~([^~\r\n]+)~~$");
-        private static readonly Regex Code = new Regex(@"`([^`\r\n]+)`$");
+        private static readonly Regex Bold = new Regex(@"\*\*([^*
+]+)\*\*$");
+        private static readonly Regex Highlight = new Regex(@"==([^=
+]+)==$");
+        private static readonly Regex Strike = new Regex(@"~~([^~
+]+)~~$");
+        private static readonly Regex Code = new Regex(@"`([^`
+]+)`$");
         private static readonly Regex Heading = new Regex(@"^(#{1,6})\s");
         private static readonly Regex Bullet = new Regex(@"^[-*]\s");
         private static readonly Regex Numbered = new Regex(@"^\d+\.\s");
@@ -50,9 +54,12 @@ namespace WordLatexVsto
                 Match heading = Heading.Match(before);
                 if (heading.Success) return ApplyHeading(app, paragraph, start, heading.Length, heading.Groups[1].Length);
 
-                if (Bullet.IsMatch(before)) return ApplyList(app, paragraph, start, before.Length, true);
-                if (Numbered.IsMatch(before)) return ApplyList(app, paragraph, start, before.Length, false);
-                if (Quote.IsMatch(before)) return ApplyQuote(app, paragraph, start, before.Length);
+                Match bullet = Bullet.Match(before);
+                if (bullet.Success) return ApplyList(app, paragraph, start, bullet.Length, true);
+                Match numbered = Numbered.Match(before);
+                if (numbered.Success) return ApplyList(app, paragraph, start, numbered.Length, false);
+                Match quote = Quote.Match(before);
+                if (quote.Success) return ApplyQuote(app, paragraph, start, quote.Length);
 
                 // Inline markers, applied when the closing marker is typed.
                 return ApplyInline(app, paragraph, start, before, Bold, "bold")
@@ -131,6 +138,8 @@ namespace WordLatexVsto
         }
     }
 }
+
+
 
 
 
