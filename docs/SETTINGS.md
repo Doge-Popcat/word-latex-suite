@@ -104,3 +104,26 @@ const INSTANT_EXCEPTIONS = new Set<string>(["par", "paab"]);
 
 在 \ce{...} 内部只允许这些键简写展开，其他简写（如 H2 自动下标）不会触发，
 以免破坏化学式原文。
+
+### 6. 设置页面（面板右上角「设置」）
+
+- **启用插件**：关闭后不再展开简写、会话内插入也被禁用；
+- **默认触发方式**：立即展开 / 输入空格后 / 按 Tab 后；
+- **化学式字体**：写入 chemistryFont；
+- **简写列表**：可编辑 	rigger、eplacement、lags、priority，支持新增、删除、恢复默认；保存后写入 localStorage。
+
+标志在 Word 里的含义：
+
+| 标志 | 含义 |
+| --- | --- |
+| A | 无需空格/Tab，输入完即展开（全局为“立即展开”时生效） |
+| s | 展开后自动补一个空格 |
+| 
+ | 展开后不补空格（与 s 相反） |
+| w | 仅在词边界展开 |
+| i | 匹配时忽略大小写 |
+| e | 用当前选中的文本替换片段中的 [[0]] / \ |
+|  | trigger 按 /正则/flags 解析 |
+| m / 	 | 数学/文本模式标记；面板本身是数学输入，	 目前保留但不启用 |
+
+存储键：ls-enabled、ls-trigger-mode、ls-snippets-v1、ls-chemistry-font、ls-instant-exceptions。

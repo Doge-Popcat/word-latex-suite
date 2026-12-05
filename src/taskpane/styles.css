@@ -474,3 +474,130 @@ code {
   transform: scaleY(1.55);
   transform-origin: center;
 }
+
+/* ---------------------------------------------------------------- settings */
+.settings {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.settings.hidden {
+  display: none;
+}
+
+.settings-panel {
+  width: min(720px, 94vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel, #fff);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border, #ddd);
+}
+
+.settings-head button {
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.settings-body {
+  padding: 12px 14px;
+  overflow: auto;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 12px;
+}
+
+.settings-row select,
+.settings-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 6px;
+  background: var(--bg, #fff);
+  color: inherit;
+}
+
+.settings-flags-help {
+  flex-wrap: wrap;
+  color: var(--muted, #777);
+  line-height: 1.6;
+}
+
+.settings-flags-help code {
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+
+.settings-list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.snippet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.snippet-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 0.7fr 0.45fr 26px;
+  gap: 4px;
+  align-items: center;
+}
+
+.snippet-row input {
+  width: 100%;
+  min-width: 0;
+  padding: 3px 5px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 5px;
+  font-family: var(--mono, monospace);
+  font-size: 11px;
+  background: var(--bg, #fff);
+  color: inherit;
+}
+
+.snippet-del {
+  border: none;
+  background: transparent;
+  color: #c33;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.settings-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border, #ddd);
+}

@@ -13,7 +13,62 @@ import { bytesToBase64, equationDocx } from "../core/docx.js";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 
-const snippets = sortSnippets(DEFAULT_SNIPPETS);
+type SnippetLike = (typeof DEFAULT_SNIPPETS)[number];
+
+function triggerToString(trigger: string | RegExp): string {
+  if (typeof trigger === "string") return trigger;
+  return "/" + trigger.source + "/" + trigger.flags;
+}
+
+function triggerFromString(text: string): string | RegExp {
+  const trimmed = text.trim();
+  if (trimmed.length > 2 && trimmed.startsWith("/")) {
+    const last = trimmed.lastIndexOf("/");
+    if (last > 0) {
+      try {
+        return new RegExp(trimmed.slice(1, last), trimmed.slice(last + 1));
+      } catch {
+        return trimmed;
+      }
+    }
+  }
+  return trimmed;
+}
+
+function loadSnippets(): SnippetLike[] {
+  const raw = localStorage.getItem("ls-snippets-v1");
+  if (!raw) return DEFAULT_SNIPPETS.slice();
+  try {
+    const stored = JSON.parse(raw) as Array<Record<string, unknown>>;
+    const list = stored.map((item) => ({
+      trigger: triggerFromString(String(item.trigger ?? "")),
+      replacement: String(item.replacement ?? ""),
+      options: String(item.options ?? ""),
+      priority: Number(item.priority ?? 0),
+      action: item.action ? String(item.action) : undefined,
+    })) as SnippetLike[];
+    return list.length ? list : DEFAULT_SNIPPETS.slice();
+  } catch {
+    return DEFAULT_SNIPPETS.slice();
+  }
+}
+
+function persistSnippets(list: SnippetLike[]): void {
+  const stored = list.map((snippet) => ({
+    trigger: triggerToString(snippet.trigger),
+    replacement: snippet.replacement,
+    options: snippet.options ?? "",
+    priority: snippet.priority ?? 0,
+    action: snippet.action,
+  }));
+  localStorage.setItem("ls-snippets-v1", JSON.stringify(stored));
+}
+
+let snippets = sortSnippets(loadSnippets());
+let enabled = localStorage.getItem("ls-enabled") !== "0";
+let triggerMode: "instant" | "space" | "tab" =
+  (localStorage.getItem("ls-trigger-mode") as "instant" | "space" | "tab") || "instant";
+
 const BUILD = "b32";
 
 const input = document.getElementById("input") as HTMLTextAreaElement;
@@ -64,7 +119,7 @@ function render(): void {
   try {
     preview.innerHTML = toHtml(parseLatex(latex));
   } catch (error) {
-    preview.textContent = "解析失败";
+    preview.textContent = "瑙ｆ瀽澶辫触";
     console.error(error);
   }
 }
@@ -109,14 +164,35 @@ function applyExpansion(expansion: ReturnType<typeof expandAtCaret>, suffix = ""
     tabIndex = -1;
     setStatus(
       expansion.action === "display"
-        ? "行间公式模式：输入内容后按 Enter"
-        : "行内公式模式：输入内容后按 Enter",
+        ? "行间公式模式：输入后按 Enter"
+        : "行内公式模式：输入后按 Enter",
     );
     scheduleRender();
     return;
   }
 
-  replaceInput(expansion.text + suffix, expansion.caret);
+  let text = expansion.text + suffix;
+  let caret = expansion.caret;
+  const options = expansion.snippet.options ?? "";
+
+  // `e`: wrap the current selection where the snippet has a capture slot.
+  const selectionStart = input.selectionStart ?? 0;
+  const selectionEnd = input.selectionEnd ?? 0;
+  if (options.includes("e") && selectionEnd > selectionStart) {
+    const selected = input.value.slice(selectionStart, selectionEnd);
+    text = text.replace(/\[\[0\]\]|\$0/g, selected);
+    caret = selectionStart + text.length - (input.value.length - selectionEnd);
+  }
+  // `s`: add one space after the expansion; `n`: keep it tight.
+  if (options.includes("s")) {
+    text = text.slice(0, caret) + " " + text.slice(caret);
+    caret++;
+  } else if (options.includes("n") && text[caret - 1] === " ") {
+    text = text.slice(0, caret - 1) + text.slice(caret);
+    caret--;
+  }
+
+  replaceInput(text, caret);
   lastValue = input.value;
   tabstops = expansion.tabstops;
   tabIndex = tabstops.length ? tabstops[0].index : -1;
@@ -133,13 +209,9 @@ function applyExpansion(expansion: ReturnType<typeof expandAtCaret>, suffix = ""
 
 /** Snippets with the `A` option (or an action) expand without pressing Tab. */
 /**
- * 默认立即展开；只把会与普通单词冲突的触发词排除在外。
- * 修改方式：
- *   1. 直接改下面的数组，然后重新构建；或
- *   2. 在面板控制台执行
+ * 榛樿绔嬪嵆灞曞紑锛涘彧鎶婁細涓庢櫘閫氬崟璇嶅啿绐佺殑瑙﹀彂璇嶆帓闄ゅ湪澶栥€? * 淇敼鏂瑰紡锛? *   1. 鐩存帴鏀逛笅闈㈢殑鏁扮粍锛岀劧鍚庨噸鏂版瀯寤猴紱鎴? *   2. 鍦ㄩ潰鏉挎帶鍒跺彴鎵ц
  *      localStorage.setItem("ls-instant-exceptions", JSON.stringify(["par"]))
- *      再刷新面板。
- */
+ *      鍐嶅埛鏂伴潰鏉裤€? */
 const INSTANT_EXCEPTIONS = new Set<string>(
   (() => {
     try {
@@ -153,10 +225,13 @@ const INSTANT_EXCEPTIONS = new Set<string>(
 );
 
 function isAutoSnippet(snippet: { trigger?: string | RegExp; options?: string; action?: string }): boolean {
+  if (!enabled) return false;
   if (snippet.action) return true;
   const trigger = typeof snippet.trigger === "string" ? snippet.trigger : "";
   if (INSTANT_EXCEPTIONS.has(trigger)) return false;
-  return true;
+  if (triggerMode !== "instant") return false;
+  // The A flag marks snippets that may expand without Tab/space.
+  return (snippet.options ?? "").includes("A");
 }
 
 /** Bond shorthands (--1, --2, ...) are only valid inside \ce{}/\pu{}. */
@@ -255,6 +330,11 @@ function tryInstantExpand(): boolean {
 
   const start = expansion.matchStart;
 
+  // `w`: only expand on a word boundary.
+  if ((expansion.snippet.options ?? "").includes("w") && start > 0) {
+    if (/[A-Za-z0-9_]/.test(value[start - 1])) return false;
+  }
+
   // Do not expand a match that a longer literal trigger could still extend
   // (typing "iint" must not expand before the final "t" of "iiint").
   const matched = value.slice(start, caret);
@@ -290,7 +370,7 @@ document.addEventListener("selectionchange", () => {
 });
 
 /**
- * `1//2` → `\frac{1}{2}`: when `//` is typed right after a token, take that
+ * `1//2` 鈫?`\frac{1}{2}`: when `//` is typed right after a token, take that
  * token as the numerator. With a space before `//` the token stays outside.
  */
 function tryFractionSugar(): boolean {
@@ -320,6 +400,8 @@ function tryFractionSugar(): boolean {
  *    that character is typed.
  */
 function autoExpand(): void {
+  if (!enabled) return;
+  if (triggerMode === "tab") return;
   if (caretInTabstop()) return;
   const value = input.value;
   const caret = input.selectionStart ?? value.length;
@@ -333,7 +415,7 @@ function autoExpand(): void {
   if (last === " ") {
     const before = value.slice(0, caret - 1);
     const expansion = expandAtCaret(before, before.length, snippets);
-    if (expansion && isAutoSnippet(expansion.snippet) && !isBondTrigger(expansion.snippet)) {
+    if (expansion && !isBondTrigger(expansion.snippet)) {
       applyExpansion(expansion, value.slice(caret));
       return;
     }
@@ -341,7 +423,7 @@ function autoExpand(): void {
 
   if (/^[^A-Za-z0-9\s]$/.test(last)) {
     const expansion = expandAtCaret(value, caret, snippets);
-    if (expansion && isAutoSnippet(expansion.snippet) && !isBondTrigger(expansion.snippet)) {
+    if (expansion && !isBondTrigger(expansion.snippet)) {
       const trigger = expansion.snippet.trigger;
       if (typeof trigger === "string" && trigger.endsWith(last)) {
         applyExpansion(expansion);
@@ -369,6 +451,7 @@ input.addEventListener("keydown", (event) => {
       return;
     }
     if (event.shiftKey) return;
+    if (!enabled) return;
     if (tryFractionSugar()) return;
 
     const expansion = expandAtCaret(input.value, caret, snippets);
@@ -497,6 +580,10 @@ async function insertAtSelection(latex: string, display: boolean): Promise<void>
 }
 
 async function insertEquation(target: Mode): Promise<void> {
+  if (!enabled) {
+    setStatus("插件已关闭，请在「设置」中启用");
+    return;
+  }
   if (!officeReady && !hostBridge) {
     setStatus("请在 Word 中打开此加载项后再插入", true);
     return;
@@ -541,8 +628,8 @@ async function insertEquation(target: Mode): Promise<void> {
     tabIndex = -1;
     setStatus(
       target === "display"
-        ? "已插入行间公式（若光标不响应，请点一下文档）"
-        : "已插入行内公式（若光标不响应，请点一下文档）",
+        ? "已插入行间公式"
+        : "已插入行内公式",
     );
     scheduleRender();
   } catch (error) {
@@ -552,6 +639,10 @@ async function insertEquation(target: Mode): Promise<void> {
 }
 
 async function convertSelection(): Promise<void> {
+  if (!enabled) {
+    setStatus("插件已关闭，请在「设置」中启用");
+    return;
+  }
   if (!officeReady) {
     setStatus("请在 Word 中打开此加载项", true);
     return;
@@ -566,7 +657,7 @@ async function convertSelection(): Promise<void> {
     });
 
     if (!selected.trim()) {
-      setStatus("请先在文档中选中 LaTeX 文本", true);
+    setStatus("请先在文档中选中 LaTeX 文本", true);
       return;
     }
 
@@ -578,12 +669,124 @@ async function convertSelection(): Promise<void> {
   }
 }
 
+// ---------------------------------------------------------------- settings
+
+const settingsEl = document.getElementById("settings") as HTMLElement;
+const setEnabledEl = document.getElementById("set-enabled") as HTMLInputElement;
+const setModeEl = document.getElementById("set-trigger-mode") as HTMLSelectElement;
+const setChemEl = document.getElementById("set-chem-font") as HTMLInputElement;
+const snippetListEl = document.getElementById("snippet-list") as HTMLElement;
+
+function makeInput(value: string, field: string, placeholder?: string): HTMLInputElement {
+  const el = document.createElement("input");
+  el.value = value;
+  el.dataset.field = field;
+  if (placeholder) el.placeholder = placeholder;
+  return el;
+}
+
+function renderSnippetList(list: SnippetLike[]): void {
+  snippetListEl.innerHTML = "";
+  list.forEach((snippet, index) => {
+    const row = document.createElement("div");
+    row.className = "snippet-row";
+
+    row.appendChild(makeInput(triggerToString(snippet.trigger), "trigger", "trigger"));
+    row.appendChild(makeInput(snippet.replacement, "replacement", "replacement"));
+    row.appendChild(makeInput(snippet.options ?? "", "options", "flags"));
+    const priority = makeInput(String(snippet.priority ?? 0), "priority");
+    priority.type = "number";
+    row.appendChild(priority);
+
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "snippet-del";
+    del.textContent = "×";
+    del.title = "删除";
+    del.addEventListener("click", () => {
+      list.splice(index, 1);
+      renderSnippetList(list);
+    });
+    row.appendChild(del);
+
+    snippetListEl.appendChild(row);
+  });
+}
+
+function collectSnippetList(): SnippetLike[] {
+  const result: SnippetLike[] = [];
+  snippetListEl.querySelectorAll(".snippet-row").forEach((row) => {
+    const get = (field: string) =>
+      (row.querySelector(`[data-field="${field}"]`) as HTMLInputElement | null)?.value ?? "";
+    const trigger = get("trigger").trim();
+    if (!trigger) return;
+    result.push({
+      trigger: triggerFromString(trigger),
+      replacement: get("replacement"),
+      options: get("options").trim(),
+      priority: Number.parseInt(get("priority"), 10) || 0,
+    } as SnippetLike);
+  });
+  return result;
+}
+
+function openSettings(): void {
+  setEnabledEl.checked = enabled;
+  setModeEl.value = triggerMode;
+  setChemEl.value = localStorage.getItem("ls-chemistry-font") || "Cambria Math";
+  renderSnippetList(snippets);
+  settingsEl.classList.remove("hidden");
+}
+
+function closeSettings(): void {
+  settingsEl.classList.add("hidden");
+}
+
+function applyEnabledState(): void {
+  input.disabled = !enabled;
+  insertBtn.disabled = !enabled;
+  if (!enabled) setStatus("插件已关闭，可在「设置」中重新启用");
+}
+
+document.getElementById("settings-open")?.addEventListener("click", openSettings);
+document.getElementById("settings-close")?.addEventListener("click", closeSettings);
+document.getElementById("settings-cancel")?.addEventListener("click", closeSettings);
+document.getElementById("snippet-add")?.addEventListener("click", () => {
+  const list = collectSnippetList();
+  list.push({ trigger: "", replacement: "", options: "mA", priority: 0 } as SnippetLike);
+  renderSnippetList(list);
+});
+document.getElementById("snippet-reset")?.addEventListener("click", () => {
+  localStorage.removeItem("ls-snippets-v1");
+  snippets = sortSnippets(DEFAULT_SNIPPETS.slice());
+  renderSnippetList(snippets);
+});
+document.getElementById("settings-save")?.addEventListener("click", () => {
+  enabled = setEnabledEl.checked;
+  triggerMode = setModeEl.value as "instant" | "space" | "tab";
+  const font = setChemEl.value.trim() || "Cambria Math";
+  localStorage.setItem("ls-enabled", enabled ? "1" : "0");
+  localStorage.setItem("ls-trigger-mode", triggerMode);
+  localStorage.setItem("ls-chemistry-font", font);
+  setChemistryFont(font);
+
+  const list = collectSnippetList();
+  snippets = sortSnippets(list);
+  persistSnippets(snippets);
+  applyEnabledState();
+  closeSettings();
+  setStatus(`已保存：${snippets.length} 条简写`);
+});
+
 // ---------------------------------------------------------------- bootstrap
 
 const selfTest = expandAtCaret("iiint", 5, snippets)?.text ?? "无";
 const readyStatus = `${snippets.length} 条片段 · ${BUILD} · 自检 iiint→${selfTest}`;
 
 setStatus(readyStatus);
+setModeEl.value = triggerMode;
+applyEnabledState();
+if (new URLSearchParams(location.search).get("settings") === "1") openSettings();
 
 if (hostBridge) {
   hostBridge.addEventListener("message", (event: any) => {
@@ -618,3 +821,4 @@ if (typeof Office !== "undefined") {
 } else {
   setStatus("浏览器预览模式：插入功能需在 Word 中运行");
 }
+

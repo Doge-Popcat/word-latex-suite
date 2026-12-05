@@ -17,6 +17,7 @@
         <div class="modes" role="group" aria-label="插入方式">
           <button id="mode-inline" class="mode is-active" type="button">行内</button>
           <button id="mode-display" class="mode" type="button">行间</button>
+          <button id="settings-open" class="mode" type="button" title="简写与触发设置">设置</button>
         </div>
       </header>
 
@@ -71,6 +72,59 @@
         </div>
       </details>
     </main>
-    <script type="module" src="main.js?v=36"></script>
+
+    <div id="settings" class="settings hidden" role="dialog" aria-label="设置">
+      <div class="settings-panel">
+        <header class="settings-head">
+          <strong>设置</strong>
+          <button id="settings-close" type="button" aria-label="关闭">×</button>
+        </header>
+
+        <div class="settings-body">
+          <label class="settings-row">
+            <input type="checkbox" id="set-enabled" />
+            <span>启用插件</span>
+          </label>
+
+          <label class="settings-row">
+            <span>默认触发方式</span>
+            <select id="set-trigger-mode">
+              <option value="instant">立即展开</option>
+              <option value="space">输入空格后</option>
+              <option value="tab">按 Tab 后</option>
+            </select>
+          </label>
+
+          <label class="settings-row">
+            <span>化学式字体</span>
+            <input id="set-chem-font" type="text" placeholder="Cambria Math" />
+          </label>
+
+          <div class="settings-row settings-flags-help">
+            <span>标志：</span>
+            <code>m</code> 数学模式 <code>t</code> 文本模式 <code>A</code> 自动
+            <code>r</code> 正则 <code>n</code> 不加空格 <code>s</code> 加空格
+            <code>w</code> 词边界 <code>i</code> 忽略大小写 <code>e</code> 包裹选中文本
+          </div>
+
+          <div class="settings-list-head">
+            <span>简写列表</span>
+            <span>
+              <button id="snippet-add" type="button">+ 新增</button>
+              <button id="snippet-reset" type="button">恢复默认</button>
+            </span>
+          </div>
+
+          <div id="snippet-list" class="snippet-list"></div>
+        </div>
+
+        <footer class="settings-foot">
+          <button id="settings-save" class="primary" type="button">保存</button>
+          <button id="settings-cancel" type="button">取消</button>
+        </footer>
+      </div>
+    </div>
+
+    <script type="module" src="main.js?v=37"></script>
   </body>
 </html>
