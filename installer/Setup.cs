@@ -1,0 +1,230 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace WordLatexSuiteSetup
+{
+    public class SetupForm : Form
+    {
+        private readonly TextBox log = new TextBox();
+        private readonly Button install = new Button();
+        private readonly string payload;
+        private readonly string dataDir;
+
+        public SetupForm()
+        {
+            Text = "Word LaTeX Suite 安装程序";
+            ClientSize = new Size(640, 420);
+            StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+
+            payload = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "payload");
+            dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WordLatexSuite");
+
+            var title = new Label();
+            title.Text = "Word LaTeX Suite";
+            title.Font = new Font("Segoe UI", 16, FontStyle.Bold);
+            title.SetBounds(20, 15, 400, 40);
+            Controls.Add(title);
+
+            var hint = new Label();
+            hint.Text = "安装 VSTO 加载项、面板服务器与数学字体（需要管理员权限）。";
+            hint.SetBounds(20, 55, 600, 24);
+            Controls.Add(hint);
+
+            log.Multiline = true;
+            log.ReadOnly = true;
+            log.ScrollBars = ScrollBars.Vertical;
+            log.SetBounds(20, 90, 600, 260);
+            log.Font = new Font("Consolas", 9);
+            Controls.Add(log);
+
+            install.Text = "开始安装";
+            install.SetBounds(430, 365, 190, 36);
+            install.Click += async delegate { await InstallAsync(); };
+            Controls.Add(install);
+        }
+
+        private void Write(string message)
+        {
+            log.AppendText(message + Environment.NewLine);
+        }
+
+        private async Task InstallAsync()
+        {
+            install.Enabled = false;
+            try
+            {
+                if (!Directory.Exists(payload))
+                {
+                    Write("找不到 payload 目录，请完整解压压缩包。");
+                    return;
+                }
+
+                Write("检查 Node.js ...");
+                string node = FindOrInstallNode();
+
+                Write("注册 Word 加载项 ...");
+                RegisterAddin();
+
+                Write("安装数学字体 ...");
+                InstallFonts();
+
+                Write("创建开机启动任务并启动面板服务器 ...");
+                StartServer(node);
+
+                Write("");
+                Write("完成。请重启 Word，然后在正文输入 mk 或 dm。");
+            }
+            catch (Exception ex)
+            {
+                Write("安装失败：" + ex.Message);
+            }
+            finally
+            {
+                install.Enabled = true;
+            }
+        }
+
+        private string FindOrInstallNode()
+        {
+            try
+            {
+                var probe = Process.Start(new ProcessStartInfo("node", "-v")
+                {
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    CreateNoWindow = true,
+                });
+                probe.WaitForExit(5000);
+                if (probe.ExitCode == 0)
+                {
+                    Write("  已找到 Node.js: " + probe.StandardOutput.ReadToEnd().Trim());
+                    return "node";
+                }
+            }
+            catch { }
+
+            string nodeDir = Path.Combine(dataDir, "node");
+            string nodeExe = Path.Combine(nodeDir, "node.exe");
+            if (!File.Exists(nodeExe))
+            {
+                string zip = Path.Combine(Path.GetTempPath(), "node-win-x64.zip");
+                string url = "https://npmmirror.com/mirrors/node/v20.18.0/node-v20.18.0-win-x64.zip";
+                Write("  未检测到 Node.js，正在从国内镜像下载 ...");
+                Write("  " + url);
+                using (var client = new WebClient())
+                {
+                    client.DownloadFile(url, zip);
+                }
+                Write("  解压 Node.js ...");
+                string tmp = Path.Combine(Path.GetTempPath(), "word-latex-node");
+                if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+                ZipFile.ExtractToDirectory(zip, tmp);
+                Directory.CreateDirectory(nodeDir);
+                string inner = Path.Combine(tmp, "node-v20.18.0-win-x64");
+                foreach (var file in Directory.GetFiles(inner))
+                {
+                    File.Copy(file, Path.Combine(nodeDir, Path.GetFileName(file)), true);
+                }
+            }
+            Write("  Node.js: " + nodeExe);
+            return nodeExe;
+        }
+
+        private void RegisterAddin()
+        {
+            string vsto = Path.Combine(payload, @"native-vsto\WordLatexVsto\bin\Debug\WordLatexVsto.vsto");
+            if (!File.Exists(vsto)) throw new FileNotFoundException("缺少 VSTO 清单", vsto);
+            const string key = @"Software\Microsoft\Office\Word\Addins\WordLatexVsto";
+            using (var k = Registry.CurrentUser.CreateSubKey(key))
+            {
+                k.SetValue("Description", "Word LaTeX Suite");
+                k.SetValue("FriendlyName", "Word LaTeX Suite");
+                k.SetValue("LoadBehavior", 3, RegistryValueKind.DWord);
+                k.SetValue("Manifest", "file:///" + vsto.Replace('\\', '/') + "|vstolocal");
+            }
+            Write("  已注册到 HKCU\\" + key);
+        }
+
+        private void InstallFonts()
+        {
+            string dir = Path.Combine(payload, "assets", "fonts");
+            if (!Directory.Exists(dir)) return;
+            string fonts = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Fonts");
+            using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts", true))
+            {
+                foreach (var file in Directory.GetFiles(dir, "*.otf"))
+                {
+                    string target = Path.Combine(fonts, Path.GetFileName(file));
+                    try
+                    {
+                        File.Copy(file, target, true);
+                        if (key != null)
+                        {
+                            key.SetValue(Path.GetFileNameWithoutExtension(file) + " (TrueType)", Path.GetFileName(file));
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Write("  跳过 " + Path.GetFileName(file) + ": " + ex.Message);
+                    }
+                }
+            }
+        }
+
+        private void StartServer(string node)
+        {
+            string serve = Path.Combine(payload, "tools", "serve.mjs");
+            string command = "\"" + node + "\" \"" + serve + "\" 3001";
+            try
+            {
+                var psi = new ProcessStartInfo("schtasks",
+                    "/Create /SC ONLOGON /TN WordLatexSuiteServer /TR \"" + command.Replace("\"", "\\\"") + "\" /RL LIMITED /F")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                };
+                Process.Start(psi).WaitForExit(8000);
+                Write("  已创建登录启动任务 WordLatexSuiteServer");
+            }
+            catch (Exception ex)
+            {
+                Write("  创建启动任务失败（可手动运行 node tools\\serve.mjs 3001）: " + ex.Message);
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo(node, "\"" + serve + "\" 3001")
+                {
+                    WorkingDirectory = payload,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                });
+                Write("  面板服务器已在 3001 端口启动");
+            }
+            catch (Exception ex)
+            {
+                Write("  启动服务器失败: " + ex.Message);
+            }
+        }
+    }
+
+    internal static class Program
+    {
+        [STAThread]
+        private static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new SetupForm());
+        }
+    }
+}

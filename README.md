@@ -14,7 +14,20 @@
 - **公式字体**：Cambria Math、Latin Modern Math、STIX Two Math、XITS Math、Times New Roman（后三种需安装随仓库分发的字体）。
 - **转换选中**：把选中的 LaTeX 文本替换为公式（工具栏或面板按钮）。
 
-## 安装
+## 一键安装（推荐）
+
+下载 `WordLatexSuite-0.1.0-Setup.zip`，解压后以管理员身份运行 `Setup.exe`，程序会自动：
+
+1. 检测 Node.js；没有则从国内镜像（npmmirror）下载并解压到 `%LOCALAPPDATA%\WordLatexSuite\node`；
+2. 注册 VSTO 加载项到当前用户的 Word；
+3. 安装随包分发的数学字体（需要管理员权限）；
+4. 创建登录启动任务并立即在 3001 端口启动面板服务器。
+
+完成后重启 Word，正文输入 `mk` / `dm`，或点击「LaTeX Suite」工具栏。
+
+卸载：删除 `HKCU\Software\Microsoft\Office\Word\Addins\WordLatexVsto`，删除计划任务 `WordLatexSuiteServer`，删除 `%LOCALAPPDATA%\WordLatexSuite`。
+
+## 安装（源码方式）
 
 ### 前置条件
 
