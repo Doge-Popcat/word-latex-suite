@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxae9cfx";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxae9cfx";
-import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxae9cfx";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxae9cfx";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxaef9ol";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxaef9ol";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxaef9ol";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxaef9ol";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 function triggerToString(trigger) {
@@ -608,6 +608,11 @@ async function insertEquation(target) {
     }
 }
 async function convertSelection() {
+    if (hostBridge) {
+        hostBridge.postMessage({ type: "convert" });
+        setStatus("已请求转换选中文本");
+        return;
+    }
     if (!enabled) {
         setStatus("插件已关闭，请在「设置」中启用");
         return;

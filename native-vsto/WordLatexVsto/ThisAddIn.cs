@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -249,6 +249,11 @@ namespace WordLatexVsto
                         host.FocusContent();
                         host.ExecuteScript("(function(){var i=document.getElementById('input');if(i){i.focus();i.select();}})()");
                     }
+                    return;
+                }
+                if (type == "convert")
+                {
+                    ConvertSelectionToMath();
                     return;
                 }
                 if (type != "insert") return;

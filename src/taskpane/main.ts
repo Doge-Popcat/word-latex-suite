@@ -1,4 +1,4 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js";
+﻿import { DEFAULT_SNIPPETS } from "../core/default-snippets.js";
 import { expandAtCaret, nextTabstop, sortSnippets, type Tabstop } from "../core/snippet.js";
 import {
   loadMhchem,
@@ -647,6 +647,11 @@ async function insertEquation(target: Mode): Promise<void> {
 }
 
 async function convertSelection(): Promise<void> {
+  if (hostBridge) {
+    hostBridge.postMessage({ type: "convert" });
+    setStatus("已请求转换选中文本");
+    return;
+  }
   if (!enabled) {
     setStatus("插件已关闭，请在「设置」中启用");
     return;
