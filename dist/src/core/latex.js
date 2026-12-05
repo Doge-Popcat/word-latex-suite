@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxadppks";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxadppks";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxadyt5q";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxadyt5q";
 function isEmptyNode(node) {
     if (node.type === "run")
         return node.text === "";
@@ -826,7 +826,7 @@ export function toUnicodeMath(nodes) {
         const next = merged[i + 1];
         // Word otherwise swallows the following text run into the subscript; not
         // needed for chemistry scripts, which are already plain Unicode glyphs.
-        if (node.type === "script" && !isChemNode(node) && next && linearNode(next).startsWith('"'))
+        if (node.type === "script" && !isChemNode(node) && next)
             out += " ";
     }
     return out.replace(/""/g, "");

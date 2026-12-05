@@ -1,4 +1,4 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js";
+﻿import { DEFAULT_SNIPPETS } from "../core/default-snippets.js";
 import { expandAtCaret, nextTabstop, sortSnippets, type Tabstop } from "../core/snippet.js";
 import {
   loadMhchem,
@@ -220,7 +220,7 @@ const INSTANT_EXCEPTIONS = new Set<string>(
     } catch {
       /* ignore */
     }
-    return ["par", "paab"];
+    return ["par", "paab", "..."];
   })(),
 );
 

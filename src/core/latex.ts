@@ -1,4 +1,4 @@
-import type { MathNode, MathStyle } from "./ast.js";
+﻿import type { MathNode, MathStyle } from "./ast.js";
 import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js";
 import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js";
 
@@ -828,7 +828,7 @@ export function toUnicodeMath(nodes: MathNode[]): string {
     const next = merged[i + 1];
     // Word otherwise swallows the following text run into the subscript; not
     // needed for chemistry scripts, which are already plain Unicode glyphs.
-    if (node.type === "script" && !isChemNode(node) && next && linearNode(next).startsWith('"')) out += " ";
+    if (node.type === "script" && !isChemNode(node) && next) out += " ";
   }
   return out.replace(/""/g, "");
 }
