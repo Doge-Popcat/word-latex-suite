@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxaef9ol";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxaef9ol";
-import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxaef9ol";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxaef9ol";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxagj81b";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxagj81b";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxagj81b";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxagj81b";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 function triggerToString(trigger) {
@@ -645,6 +645,21 @@ const settingsEl = document.getElementById("settings");
 const setEnabledEl = document.getElementById("set-enabled");
 const setModeEl = document.getElementById("set-trigger-mode");
 const setChemEl = document.getElementById("set-chem-font");
+const setMathFontEl = document.getElementById("set-math-font");
+const MD_KEYS = ["enabled", "bold", "italic", "highlight", "strike"];
+function readMarkdownSettings() {
+    const out = {};
+    for (const key of MD_KEYS) {
+        const el = document.getElementById("md-" + key);
+        out[key] = el ? el.checked : true;
+    }
+    return out;
+}
+function sendSettings() {
+    if (!hostBridge)
+        return;
+    hostBridge.postMessage({ type: "settings", mathFont: localStorage.getItem("ls-math-font") || "Cambria Math", markdown: JSON.parse(localStorage.getItem("ls-markdown") || "{}") });
+}
 const snippetListEl = document.getElementById("snippet-list");
 let settingsWorking = [];
 function makeInput(value, field, placeholder) {
@@ -699,6 +714,13 @@ function openSettings() {
     setEnabledEl.checked = enabled;
     setModeEl.value = triggerMode;
     setChemEl.value = localStorage.getItem("ls-chemistry-font") || "Cambria Math";
+    setMathFontEl.value = localStorage.getItem("ls-math-font") || "Cambria Math";
+    const md = JSON.parse(localStorage.getItem("ls-markdown") || "{}");
+    for (const key of MD_KEYS) {
+        const el = document.getElementById("md-" + key);
+        if (el)
+            el.checked = md[key] !== false;
+    }
     settingsWorking = snippets.slice();
     renderSnippetList(settingsWorking);
     settingsEl.classList.remove("hidden");

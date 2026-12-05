@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
@@ -11,13 +11,13 @@
     <main id="app">
       <header class="bar">
         <div class="brand">
-          <span class="logo">∑</span>
+          <span class="logo">鈭?/span>
           <span>LaTeX Suite</span>
         </div>
-        <div class="modes" role="group" aria-label="插入方式">
-          <button id="mode-inline" class="mode is-active" type="button">行内</button>
-          <button id="mode-display" class="mode" type="button">行间</button>
-          <button id="settings-open" class="mode" type="button" title="简写与触发设置">设置</button>
+        <div class="modes" role="group" aria-label="鎻掑叆鏂瑰紡">
+          <button id="mode-inline" class="mode is-active" type="button">琛屽唴</button>
+          <button id="mode-display" class="mode" type="button">琛岄棿</button>
+          <button id="settings-open" class="mode" type="button" title="绠€鍐欎笌瑙﹀彂璁剧疆">璁剧疆</button>
         </div>
       </header>
 
@@ -27,91 +27,101 @@
           spellcheck="false"
           autocomplete="off"
           rows="3"
-          placeholder="输入 LaTeX 简写，Tab 展开，Enter 插入"
+          placeholder="杈撳叆 LaTeX 绠€鍐欙紝Tab 灞曞紑锛孍nter 鎻掑叆"
         ></textarea>
         <div id="status" class="status" aria-live="polite"></div>
       </section>
 
-      <section id="preview" class="preview" aria-label="预览"></section>
+      <section id="preview" class="preview" aria-label="棰勮"></section>
 
       <section class="actions">
         <button id="insert" class="primary" type="button">
-          插入公式 <kbd>Enter</kbd>
+          鎻掑叆鍏紡 <kbd>Enter</kbd>
         </button>
-        <button id="convert" type="button" title="把文档中选中的 LaTeX 文本替换为 Word 公式">
-          转换选中文本
+        <button id="convert" type="button" title="鎶婃枃妗ｄ腑閫変腑鐨?LaTeX 鏂囨湰鏇挎崲涓?Word 鍏紡">
+          杞崲閫変腑鏂囨湰
         </button>
       </section>
 
       <label class="instant">
         <input type="checkbox" id="instant" checked />
-        即时展开（不打空格 / Tab）
+        鍗虫椂灞曞紑锛堜笉鎵撶┖鏍?/ Tab锛?
       </label>
 
       <details class="help">
-        <summary>简写速查 / 快捷键</summary>
+        <summary>绠€鍐欓€熸煡 / 蹇嵎閿?/summary>
         <div class="help-body">
           <table>
             <tbody>
-              <tr><td><code>dm</code> + Tab</td><td>切换到行间公式模式</td></tr>
-              <tr><td><code>mk</code> + Tab</td><td>切换到行内公式模式</td></tr>
-              <tr><td><code>//</code></td><td>分式</td></tr>
-              <tr><td><code>sq</code></td><td>根号</td></tr>
-              <tr><td><code>rd</code></td><td>上标</td></tr>
-              <tr><td><code>_</code></td><td>下标</td></tr>
-              <tr><td><code>@a</code> … <code>@z</code></td><td>希腊字母</td></tr>
-              <tr><td><code>int</code> / <code>sum</code></td><td>积分 / 求和</td></tr>
-              <tr><td><code>pmat</code></td><td>矩阵</td></tr>
-              <tr><td><code>tayl</code></td><td>泰勒展开</td></tr>
+              <tr><td><code>dm</code> + Tab</td><td>鍒囨崲鍒拌闂村叕寮忔ā寮?/td></tr>
+              <tr><td><code>mk</code> + Tab</td><td>鍒囨崲鍒拌鍐呭叕寮忔ā寮?/td></tr>
+              <tr><td><code>//</code></td><td>鍒嗗紡</td></tr>
+              <tr><td><code>sq</code></td><td>鏍瑰彿</td></tr>
+              <tr><td><code>rd</code></td><td>涓婃爣</td></tr>
+              <tr><td><code>_</code></td><td>涓嬫爣</td></tr>
+              <tr><td><code>@a</code> 鈥?<code>@z</code></td><td>甯岃厞瀛楁瘝</td></tr>
+              <tr><td><code>int</code> / <code>sum</code></td><td>绉垎 / 姹傚拰</td></tr>
+              <tr><td><code>pmat</code></td><td>鐭╅樀</td></tr>
+              <tr><td><code>tayl</code></td><td>娉板嫆灞曞紑</td></tr>
             </tbody>
           </table>
           <p class="muted">
-            Tab / Shift+Tab 在占位符间跳转；<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 强制插入行间公式；
-            <kbd>Esc</kbd> 清空。
+            Tab / Shift+Tab 鍦ㄥ崰浣嶇闂磋烦杞紱<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 寮哄埗鎻掑叆琛岄棿鍏紡锛?
+            <kbd>Esc</kbd> 娓呯┖銆?
           </p>
         </div>
       </details>
     </main>
 
-    <div id="settings" class="settings hidden" role="dialog" aria-label="设置">
+    <div id="settings" class="settings hidden" role="dialog" aria-label="璁剧疆">
       <div class="settings-panel">
         <header class="settings-head">
-          <strong>设置</strong>
-          <button id="settings-close" type="button" aria-label="关闭">×</button>
+          <strong>璁剧疆</strong>
+          <button id="settings-close" type="button" aria-label="鍏抽棴">脳</button>
         </header>
 
         <div class="settings-body">
           <label class="settings-row">
             <input type="checkbox" id="set-enabled" />
-            <span>启用插件</span>
+            <span>鍚敤鎻掍欢</span>
           </label>
 
           <label class="settings-row">
-            <span>默认触发方式</span>
+            <span>榛樿瑙﹀彂鏂瑰紡</span>
             <select id="set-trigger-mode">
-              <option value="instant">立即展开</option>
-              <option value="space">输入空格后</option>
-              <option value="tab">按 Tab 后</option>
+              <option value="instant">绔嬪嵆灞曞紑</option>
+              <option value="space">杈撳叆绌烘牸鍚?/option>
+              <option value="tab">鎸?Tab 鍚?/option>
             </select>
           </label>
 
           <label class="settings-row">
-            <span>化学式字体</span>
+            <span>鍖栧寮忓瓧浣?/span>
             <input id="set-chem-font" type="text" placeholder="Cambria Math" />
           </label>
 
+          <label class="settings-row"><span>公式字体</span>
+            <select id="set-math-font"><option>Cambria Math</option><option>Latin Modern Math</option><option>Times New Roman</option><option>STIX Two Math</option><option>XITS Math</option></select>
+          </label>
+          <div class="settings-row settings-flags-help"><span>Markdown：</span>
+            <label><input type="checkbox" id="md-enabled" /> 启用</label>
+            <label><input type="checkbox" id="md-bold" /> 粗体</label>
+            <label><input type="checkbox" id="md-italic" /> 斜体</label>
+            <label><input type="checkbox" id="md-highlight" /> 高亮</label>
+            <label><input type="checkbox" id="md-strike" /> 删除线</label>
+          </div>
           <div class="settings-row settings-flags-help">
-            <span>标志：</span>
-            <code>m</code> 数学模式 <code>t</code> 文本模式 <code>A</code> 自动
-            <code>r</code> 正则 <code>n</code> 不加空格 <code>s</code> 加空格
-            <code>w</code> 词边界 <code>i</code> 忽略大小写 <code>e</code> 包裹选中文本
+            <span>鏍囧織锛?/span>
+            <code>m</code> 鏁板妯″紡 <code>t</code> 鏂囨湰妯″紡 <code>A</code> 鑷姩
+            <code>r</code> 姝ｅ垯 <code>n</code> 涓嶅姞绌烘牸 <code>s</code> 鍔犵┖鏍?
+            <code>w</code> 璇嶈竟鐣?<code>i</code> 蹇界暐澶у皬鍐?<code>e</code> 鍖呰９閫変腑鏂囨湰
           </div>
 
           <div class="settings-list-head">
-            <span>简写列表</span>
+            <span>绠€鍐欏垪琛?/span>
             <span>
-              <button id="snippet-add" type="button">+ 新增</button>
-              <button id="snippet-reset" type="button">恢复默认</button>
+              <button id="snippet-add" type="button">+ 鏂板</button>
+              <button id="snippet-reset" type="button">鎭㈠榛樿</button>
             </span>
           </div>
 
@@ -119,8 +129,8 @@
         </div>
 
         <footer class="settings-foot">
-          <button id="settings-save" class="primary" type="button">保存</button>
-          <button id="settings-cancel" type="button">取消</button>
+          <button id="settings-save" class="primary" type="button">淇濆瓨</button>
+          <button id="settings-cancel" type="button">鍙栨秷</button>
         </footer>
       </div>
     </div>
@@ -128,3 +138,4 @@
     <script type="module" src="main.js?v=38"></script>
   </body>
 </html>
+

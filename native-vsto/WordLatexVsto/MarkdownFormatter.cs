@@ -6,6 +6,15 @@ namespace WordLatexVsto
 {
     internal static class MarkdownFormatter
     {
+        public static class Options
+        {
+            public static bool Enabled = true;
+            public static bool Bold = true;
+            public static bool Highlight = true;
+            public static bool Italic = true;
+            public static bool Strike = true;
+        }
+
         private static readonly Regex Bold = new Regex(@"\*\*(\S(?:[^*\r\n]*?\S)?)\*\*$");
         private static readonly Regex Highlight = new Regex(@"==(\S(?:[^=\r\n]*?\S)?)==$");
         private static readonly Regex Strike = new Regex(@"~~(\S(?:[^~\r\n]*?\S)?)~~$");
@@ -26,11 +35,12 @@ namespace WordLatexVsto
                 if (text.EndsWith("\r")) text = text.Substring(0, text.Length - 1);
                 int offset = Math.Min(caret - start, text.Length);
                 string before = text.Substring(0, offset);
-                return Apply(app, start, before, Bold, "bold")
-                    || Apply(app, start, before, Highlight, "highlight")
-                    || Apply(app, start, before, Strike, "strike")
-                    || Apply(app, start, before, Italic, "italic")
-                    || Apply(app, start, before, ItalicUnder, "italic");
+                if (!Options.Enabled) return false;
+                return (Options.Bold && Apply(app, start, before, Bold, "bold"))
+                    || (Options.Highlight && Apply(app, start, before, Highlight, "highlight"))
+                    || (Options.Strike && Apply(app, start, before, Strike, "strike"))
+                    || (Options.Italic && Apply(app, start, before, Italic, "italic"))
+                    || (Options.Italic && Apply(app, start, before, ItalicUnder, "italic"));
             }
             catch { return false; }
         }
@@ -55,3 +65,4 @@ namespace WordLatexVsto
         }
     }
 }
+
