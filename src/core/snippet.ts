@@ -193,7 +193,7 @@ export function expandAtCaret(
     // "\o\int", "\iiint" not "\i\iint"), but allow triggers that merely follow
     // another command ("\Gamma" + "inn" -> "\Gamma\int").
     const matchStart = caret - match.length;
-    const backslash = before.lastIndexOf("\\", matchStart);
+    const backslash = matchStart > 0 ? before.lastIndexOf("\\", matchStart - 1) : -1;
     if (backslash >= 0) {
       const command = before.slice(backslash + 1, caret);
       if (/^[A-Za-z]+$/.test(command) && KNOWN_COMMANDS.has(command.toLowerCase())) continue;
@@ -266,3 +266,4 @@ export function nextTabstop(
 export function marker(index: number): string {
   return `${MARK_START}${index}${MARK_END}`;
 }
+
