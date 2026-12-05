@@ -48,7 +48,12 @@ namespace WordLatexVsto
                 pane = this.CustomTaskPanes.Add(host, "LaTeX 公式输入");
                 pane.Width = 480;
                 pane.Visible = false;
-                host.Initialize("https://localhost:3000/src/taskpane/index.html?host=webview2");
+                // Plain HTTP avoids the self-signed certificate in the embedded browser.
+                host.Initialize("http://localhost:3001/src/taskpane/index.html?host=webview2");
+                pane.VisibleChanged += delegate
+                {
+                    if (pane.Visible) host.UpdateBounds();
+                };
 
                 timer = new Timer { Interval = 150 };
                 timer.Tick += delegate { Poll(); };
@@ -151,6 +156,7 @@ namespace WordLatexVsto
                     pendingMode = display ? "display" : "inline";
                 }
                 host.FocusContent();
+                host.ExecuteScript("(function(){var i=document.getElementById('input');if(i){i.focus();i.select();}})()");
                 Log("pane opened display=" + display + " pos=" + pendingPosition);
             }
             catch (Exception ex)
@@ -179,6 +185,7 @@ namespace WordLatexVsto
                         pendingOpen = false;
                         host.Post("{\"type\":\"open\",\"mode\":\"" + pendingMode + "\"}");
                         host.FocusContent();
+                        host.ExecuteScript("(function(){var i=document.getElementById('input');if(i){i.focus();i.select();}})()");
                     }
                     return;
                 }
@@ -223,7 +230,16 @@ namespace WordLatexVsto
 
                     Word.Range range = document.Range(position, position);
                     range.InsertFile(path, Type.Missing, Type.Missing, Type.Missing);
-                    Application.Selection.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                    // Fix the equation type and put the caret after its paragraph,
+                    // outside the math zone.
+                    if (document.OMaths.Count > 0)
+                    {
+                        Word.OMath math = document.OMaths[document.OMaths.Count];
+                        math.Type = display ? Word.WdOMathType.wdOMathDisplay : Word.WdOMathType.wdOMathInline;
+                        Word.Range paragraph = math.Range.Paragraphs[1].Range;
+                        Application.Selection.SetRange(paragraph.End, paragraph.End);
+                    }
                 }
                 else if (!string.IsNullOrWhiteSpace(linear))
                 {

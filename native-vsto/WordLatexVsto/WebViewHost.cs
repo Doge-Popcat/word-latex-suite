@@ -33,11 +33,37 @@ namespace WordLatexVsto
                     var handler = Message;
                     if (handler != null) handler(args.WebMessageAsJson);
                 };
+                controller.CoreWebView2.NavigationCompleted += delegate(object sender, CoreWebView2NavigationCompletedEventArgs args)
+                {
+                    Log("navigation completed ok=" + args.IsSuccess + " error=" + args.WebErrorStatus);
+                };
                 controller.CoreWebView2.Navigate(url);
             }
             catch (Exception ex)
             {
+                Log("init failed: " + ex);
                 MessageBox.Show("WebView2 初始化失败: " + ex.Message, "Word LaTeX");
+            }
+        }
+
+        private static void Log(string message)
+        {
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WordLatexVsto");
+                Directory.CreateDirectory(dir);
+                File.AppendAllText(Path.Combine(dir, "addin.log"),
+                    DateTime.Now.ToString("HH:mm:ss.fff") + " wv2 " + message + Environment.NewLine);
+            }
+            catch { }
+        }
+
+        public void UpdateBounds()
+        {
+            if (controller != null)
+            {
+                controller.Bounds = ClientRectangle;
+                controller.IsVisible = true;
             }
         }
 
@@ -55,7 +81,15 @@ namespace WordLatexVsto
 
         public void FocusContent()
         {
-            if (controller != null) controller.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
+            if (controller == null) return;
+            Focus();
+            controller.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
+        }
+
+        public void ExecuteScript(string script)
+        {
+            if (controller != null && controller.CoreWebView2 != null)
+                controller.CoreWebView2.ExecuteScriptAsync(script);
         }
     }
 }
