@@ -13,6 +13,7 @@ namespace WordLatexVsto
 
         public string GetCustomUI(string ribbonId)
         {
+            ThisAddIn.LogRibbon("GetCustomUI " + ribbonId);
             return @"<customUI xmlns=""http://schemas.microsoft.com/office/2009/07/customui"">
   <ribbon>
     <tabs>
