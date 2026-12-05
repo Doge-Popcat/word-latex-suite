@@ -111,6 +111,20 @@ for (const snippet of list) {
   converted.push(result);
 }
 
+// A symbol macro typed in front of a letter would merge into one command
+// ("\ointx"), so give these a trailing space.
+const symbolTriggers = new Set(["oint", "iint", "iiint", "\\oint", "\\iint", "\\iiint"]);
+for (const snippet of converted) {
+  if (
+    typeof snippet.trigger === "string" &&
+    symbolTriggers.has(snippet.trigger) &&
+    typeof snippet.replacement === "string" &&
+    !snippet.replacement.endsWith(" ")
+  ) {
+    snippet.replacement += " ";
+  }
+}
+
 // Deduplicate: a literal trigger may only have one snippet; regex triggers may repeat.
 const seen = new Set();
 // Snippets the Obsidian config only has as regex/function variants, but the

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -24,6 +24,12 @@ namespace WordLatexVsto
 
         private string displayTrigger = "dm";
         private string inlineTrigger = "mk";
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SetFocus(IntPtr hWnd);
 
         private static void Log(string message)
         {
@@ -281,6 +287,18 @@ namespace WordLatexVsto
                 }
 
                 Application.Activate();
+                try
+                {
+                    Application.ActiveWindow.Activate();
+                    Application.ScreenRefresh();
+                    // The hidden WebView2 pane can keep keyboard focus; push it
+                    // back to the document window.
+                    IntPtr hwnd = (IntPtr)Application.ActiveWindow.Hwnd;
+                    SetForegroundWindow(hwnd);
+                    SetFocus(hwnd);
+                    Application.Selection.SetRange(Application.Selection.Start, Application.Selection.End);
+                }
+                catch { }
                 Log("inserted display=" + display + " docx=" + !string.IsNullOrEmpty(docxBase64));
             }
             catch (Exception ex)

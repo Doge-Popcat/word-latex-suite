@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa7rifv";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa7rifv";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa7rifv";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa7rifv";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa859t1";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa859t1";
+import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa859t1";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa859t1";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
 const BUILD = "b32";
 const input = document.getElementById("input");
@@ -193,7 +193,11 @@ function tryInstantExpand() {
         return false;
     const start = expansion.matchStart;
     const prev = start > 0 ? value[start - 1] : "";
-    if (prev && /[A-Za-z0-9]/.test(prev))
+    // Only letter/digit triggers need a word boundary. Symbol triggers such as
+    // "@b" must also expand right after another macro ("\alpha@b").
+    const trigger = expansion.snippet.trigger;
+    const startsAlnum = typeof trigger === "string" && /^[A-Za-z0-9]/.test(trigger);
+    if (startsAlnum && prev && /[A-Za-z0-9]/.test(prev))
         return false;
     // Do not expand a match that a longer literal trigger could still extend
     // (typing "iint" must not expand before the final "t" of "iiint").
@@ -295,8 +299,10 @@ input.addEventListener("keydown", (event) => {
                 selectTabstop(next.tabstop);
                 return;
             }
+            // Snippet finished: do not run another expansion from the same Tab.
             tabstops = [];
             tabIndex = -1;
+            return;
         }
         if (event.shiftKey)
             return;
