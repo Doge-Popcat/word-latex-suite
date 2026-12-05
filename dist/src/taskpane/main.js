@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxae2f1y";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxae2f1y";
-import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxae2f1y";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxae2f1y";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxae5sci";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxae5sci";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxae5sci";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxae5sci";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 function triggerToString(trigger) {
@@ -194,7 +194,7 @@ const INSTANT_EXCEPTIONS = new Set((() => {
     catch {
         /* ignore */
     }
-    return ["par", "paab", "..."];
+    return ["par", "paab"];
 })());
 function isAutoSnippet(snippet) {
     if (!enabled)

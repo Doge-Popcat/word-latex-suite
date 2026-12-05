@@ -141,7 +141,7 @@ export const DEFAULT_SNIPPETS = [
     { trigger: "iiint", replacement: "\\iiint ", options: "mA" },
     { trigger: "oinf", replacement: "\\int_{0}^{\\infty} $0 \\, \\mathbf{d}${1:x} $2", options: "mA" },
     { trigger: "infi", replacement: "\\int_{-\\infty}^{\\infty} $0 \\, \\mathbf{d}${1:x} $2", options: "mA" },
-    { trigger: /([^\\])(arcsin|sin|arccos|cos|arctan|tan|csc|sec|cot)/, replacement: "[[0]]\\[[1]]", options: "rmA", description: "Add backslash before trig funcs" },
+    { trigger: /([^\\A-Za-z])(arcsin|sin|arccos|cos|arctan|tan|csc|sec|cot)/, replacement: "[[0]]\\[[1]]", options: "rmA", description: "Add backslash before trig funcs" },
     { trigger: "kbt", replacement: "k_{B}T", options: "mA" },
     { trigger: "msun", replacement: "M_{\\odot}", options: "mA" },
     { trigger: "dag", replacement: "^{\\dagger}", options: "mA" },

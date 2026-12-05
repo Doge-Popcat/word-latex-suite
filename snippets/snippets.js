@@ -1,4 +1,4 @@
-// Word LaTeX Suite - default snippets
+﻿// Word LaTeX Suite - default snippets
 // Converted from Obsidian LaTeX Suite by artisticat1
 //   https://github.com/artisticat1/obsidian-latex-suite
 //
@@ -151,7 +151,7 @@ export default [
   {trigger: "iiint", replacement: "\\iiint ", options: "mA"},
   {trigger: "oinf", replacement: "\\int_{0}^{\\infty} $0 \\, \\mathbf{d}${1:x} $2", options: "mA"},
   {trigger: "infi", replacement: "\\int_{-\\infty}^{\\infty} $0 \\, \\mathbf{d}${1:x} $2", options: "mA"},
-  {trigger: /([^\\])(arcsin|sin|arccos|cos|arctan|tan|csc|sec|cot)/, replacement: "[[0]]\\[[1]]", options: "rmA", description: "Add backslash before trig funcs"},
+  {trigger: /([^\\A-Za-z])(arcsin|sin|arccos|cos|arctan|tan|csc|sec|cot)/, replacement: "[[0]]\\[[1]]", options: "rmA", description: "Add backslash before trig funcs"},
   {trigger: "kbt", replacement: "k_{B}T", options: "mA"},
   {trigger: "msun", replacement: "M_{\\odot}", options: "mA"},
   {trigger: "dag", replacement: "^{\\dagger}", options: "mA"},
@@ -213,3 +213,4 @@ export default [
   {trigger: /([A-Za-z])_\{(\d+)\}(\d)/, replacement: "[[0]]_{[[1]][[2]]}", options: "rmA", priority: -1, description: "Extend a subscript: a_{1}2 -> a_{12}"},
   {trigger: /([A-Za-z])(\d)/, replacement: "[[0]]_{[[1]]}", options: "rmA", priority: -2, description: "Auto letter subscript, e.g. a1 -> a_{1}"},
 ];
+
