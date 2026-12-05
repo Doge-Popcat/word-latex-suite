@@ -9,7 +9,7 @@ using Word = Microsoft.Office.Interop.Word;
 
 namespace WordLatexVsto
 {
-    public partial class ThisAddIn
+    public partial class ThisAddIn : Microsoft.Office.Core.IRibbonExtensibility
     {
         private Timer timer;
         private WebViewHost host;
@@ -378,6 +378,7 @@ namespace WordLatexVsto
                     bar = Application.CommandBars.Add("LaTeX Suite", Office.MsoBarPosition.msoBarTop, false, true);
                 }
                 bar.Visible = true;
+                try { bar.Position = Office.MsoBarPosition.msoBarFloating; bar.Left = 260; bar.Top = 160; bar.RowIndex = -1; } catch { }
                 if (bar.Controls.Count == 0)
                 {
                     toolbarOpen = (Office.CommandBarButton)bar.Controls.Add(
@@ -437,9 +438,18 @@ namespace WordLatexVsto
             ConvertSelectionToMath();
         }
 
+        public string GetCustomUI(string ribbonId)
+        {
+            Log("GetCustomUI direct " + ribbonId);
+            return new Ribbon(this).GetCustomUI(ribbonId);
+        }
+
+        public void OnOpenPane(Microsoft.Office.Core.IRibbonControl control) { OpenPaneManual(); }
+        public void OnConvertSelection(Microsoft.Office.Core.IRibbonControl control) { ConvertSelectionToMath(); }
+
         protected override Microsoft.Office.Core.IRibbonExtensibility CreateRibbonExtensibilityObject()
         {
-            return new Ribbon(this);
+            return Globals.Factory.GetRibbonFactory().CreateRibbonManager(new Microsoft.Office.Tools.Ribbon.IRibbonExtension[] { new Ribbon(this) });
         }
 
         public void OpenPaneManual()
@@ -502,6 +512,8 @@ namespace WordLatexVsto
         }
     }
 }
+
+
 
 
 
