@@ -151,8 +151,10 @@ namespace WordLatexVsto
 
         private static bool ApplyQuote(Word.Application app, Word.Range paragraph, int start, int markerLength)
         {
-            object quoteStyle = Word.WdBuiltinStyle.wdStyleQuote;
-            paragraph.set_Style(ref quoteStyle);
+            paragraph.ParagraphFormat.LeftIndent = 18f;
+            Word.Border border = paragraph.Borders[Word.WdBorderType.wdBorderLeft];
+            border.LineStyle = Word.WdLineStyle.wdLineStyleSingle;
+            border.LineWidth = Word.WdLineWidth.wdLineWidth150pt;
             app.ActiveDocument.Range(start, start + markerLength).Delete();
             return true;
         }
@@ -160,7 +162,7 @@ namespace WordLatexVsto
         private static bool ApplyRule(Word.Application app, Word.Range paragraph)
         {
             paragraph.Text = "";
-            Word.Border border = paragraph.Borders[Word.WdBorderType.wdBorderBottom];
+            Word.Border border = paragraph.Borders[Word.WdBorderType.wdBorderTop];
             border.LineStyle = Word.WdLineStyle.wdLineStyleSingle;
             border.LineWidth = Word.WdLineWidth.wdLineWidth150pt;
             return true;
@@ -223,6 +225,8 @@ namespace WordLatexVsto
         }
     }
 }
+
+
 
 
 
