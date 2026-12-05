@@ -4,6 +4,7 @@ import https from "node:https";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { parseLatex, toWordFragment } from "../dist/src/core/latex.js";
 
 const root = path.resolve(import.meta.dirname, "..", "dist");
 const port = Number(process.env.PORT ?? 3000);
@@ -25,8 +26,37 @@ const options = {
   cert: fs.readFileSync(path.join(certDir, "localhost.crt")),
 };
 
-const server = https.createServer(options, (req, res) => {
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk;
+      if (body.length > 1_000_000) reject(new Error("body too large"));
+    });
+    req.on("end", () => resolve(body));
+    req.on("error", reject);
+  });
+}
+
+const server = https.createServer(options, async (req, res) => {
   const url = decodeURIComponent((req.url ?? "/").split("?")[0]);
+
+  // Native add-in endpoint: LaTeX -> WordprocessingML (OMML) fragment.
+  if (url === "/omml" && req.method === "POST") {
+    try {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      const latex = String(body.latex ?? "");
+      const display = Boolean(body.display);
+      const fragment = toWordFragment(parseLatex(latex), display);
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify({ ok: true, omml: fragment }));
+    } catch (error) {
+      res.writeHead(400, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: false, error: String(error?.message ?? error) }));
+    }
+    return;
+  }
+
   let file = path.join(root, url);
   if (url === "/" || url.endsWith("/")) file = path.join(file, "index.html");
 

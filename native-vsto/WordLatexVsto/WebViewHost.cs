@@ -1,0 +1,61 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+
+namespace WordLatexVsto
+{
+    /// <summary>WinForms host for the existing WebView2-based formula pane.</summary>
+    public sealed class WebViewHost : UserControl
+    {
+        private CoreWebView2Controller controller;
+
+        public event Action<string> Message;
+
+        public async void Initialize(string url)
+        {
+            try
+            {
+                string dataDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "WordLatexVsto", "WebView2");
+                Directory.CreateDirectory(dataDir);
+                var environment = await CoreWebView2Environment.CreateAsync(null, dataDir, null);
+                controller = await environment.CreateCoreWebView2ControllerAsync(Handle);
+                controller.Bounds = ClientRectangle;
+                controller.CoreWebView2.ServerCertificateErrorDetected += delegate(object sender, CoreWebView2ServerCertificateErrorDetectedEventArgs args)
+                {
+                    args.Action = CoreWebView2ServerCertificateErrorAction.AlwaysAllow;
+                };
+                controller.CoreWebView2.WebMessageReceived += delegate(object sender, CoreWebView2WebMessageReceivedEventArgs args)
+                {
+                    var handler = Message;
+                    if (handler != null) handler(args.WebMessageAsJson);
+                };
+                controller.CoreWebView2.Navigate(url);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("WebView2 初始化失败: " + ex.Message, "Word LaTeX");
+            }
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (controller != null) controller.Bounds = ClientRectangle;
+        }
+
+        public void Post(string json)
+        {
+            if (controller != null && controller.CoreWebView2 != null)
+                controller.CoreWebView2.PostWebMessageAsJson(json);
+        }
+
+        public void FocusContent()
+        {
+            if (controller != null) controller.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
+        }
+    }
+}

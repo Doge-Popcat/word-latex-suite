@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Word = Microsoft.Office.Interop.Word;
 
@@ -10,8 +11,16 @@ namespace WordLatexVsto
     public partial class ThisAddIn
     {
         private Timer timer;
+        private WebViewHost host;
+        private Microsoft.Office.Tools.CustomTaskPane pane;
+
         private bool suppress;
-        private bool formOpen;
+        private bool paneOpen;
+        private bool paneReady;
+        private bool pendingOpen;
+        private string pendingMode = "inline";
+        private int pendingPosition;
+        private bool pendingDisplay;
 
         private string displayTrigger = "dm";
         private string inlineTrigger = "mk";
@@ -33,6 +42,14 @@ namespace WordLatexVsto
             try
             {
                 LoadConfig();
+
+                host = new WebViewHost { Dock = DockStyle.Fill };
+                host.Message += OnHostMessage;
+                pane = this.CustomTaskPanes.Add(host, "LaTeX 公式输入");
+                pane.Width = 480;
+                pane.Visible = false;
+                host.Initialize("https://localhost:3000/src/taskpane/index.html?host=webview2");
+
                 timer = new Timer { Interval = 150 };
                 timer.Tick += delegate { Poll(); };
                 timer.Start();
@@ -67,8 +84,7 @@ namespace WordLatexVsto
                         new UTF8Encoding(false));
                     return;
                 }
-                var json = new System.Web.Script.Serialization.JavaScriptSerializer()
-                    .Deserialize<Dictionary<string, object>>(File.ReadAllText(path));
+                var json = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(path));
                 if (json.ContainsKey("displayTrigger")) displayTrigger = Convert.ToString(json["displayTrigger"]);
                 if (json.ContainsKey("inlineTrigger")) inlineTrigger = Convert.ToString(json["inlineTrigger"]);
             }
@@ -78,22 +94,9 @@ namespace WordLatexVsto
             }
         }
 
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern IntPtr GetForegroundWindow();
-
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-
-        private static bool IsWordForeground()
-        {
-            uint pid;
-            GetWindowThreadProcessId(GetForegroundWindow(), out pid);
-            return pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
-        }
-
         private void Poll()
         {
-            if (suppress || formOpen) return;
+            if (suppress || paneOpen) return;
             try
             {
                 Word.Selection selection = Application.Selection;
@@ -105,8 +108,6 @@ namespace WordLatexVsto
 
                 int from = Math.Max(0, caret - 64);
                 string window = document.Range(from, caret).Text.ToLowerInvariant();
-                if (window.Contains("dm") || window.Contains("mk"))
-                    Log("poll window=[" + window + "] caret=" + caret);
 
                 int displayAt = window.LastIndexOf(displayTrigger + " ");
                 int inlineAt = window.LastIndexOf(inlineTrigger + " ");
@@ -128,23 +129,29 @@ namespace WordLatexVsto
         private void BeginFormula(Word.Document document, int caret, bool display)
         {
             suppress = true;
-            formOpen = true;
+            paneOpen = true;
             try
             {
                 int length = (display ? displayTrigger.Length : inlineTrigger.Length) + 1;
                 if (caret - length < 0) return;
-                Word.Range range = document.Range(caret - length, caret);
-                range.Delete();
-                int position = caret - length;
+                document.Range(caret - length, caret).Delete();
 
-                using (var form = new FormulaForm(display))
+                pendingPosition = caret - length;
+                pendingDisplay = display;
+
+                pane.Visible = true;
+                string openJson = "{\"type\":\"open\",\"mode\":\"" + (display ? "display" : "inline") + "\"}";
+                if (paneReady)
                 {
-                    DialogResult result = form.ShowDialog();
-                    if (result == DialogResult.OK && !string.IsNullOrWhiteSpace(form.Latex))
-                    {
-                        InsertFormula(form.Latex, display, position);
-                    }
+                    host.Post(openJson);
                 }
+                else
+                {
+                    pendingOpen = true;
+                    pendingMode = display ? "display" : "inline";
+                }
+                host.FocusContent();
+                Log("pane opened display=" + display + " pos=" + pendingPosition);
             }
             catch (Exception ex)
             {
@@ -152,51 +159,84 @@ namespace WordLatexVsto
             }
             finally
             {
-                formOpen = false;
                 suppress = false;
             }
         }
 
-        private void InsertFormula(string latex, bool display, int position)
+        private void OnHostMessage(string json)
         {
-            string linear = LatexLinear.Convert(latex);
-            if (string.IsNullOrWhiteSpace(linear)) return;
+            try
+            {
+                var data = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
+                if (data == null || !data.ContainsKey("type")) return;
+                string type = Convert.ToString(data["type"]);
+                if (type == "ready")
+                {
+                    paneReady = true;
+                    Log("pane ready");
+                    if (pendingOpen)
+                    {
+                        pendingOpen = false;
+                        host.Post("{\"type\":\"open\",\"mode\":\"" + pendingMode + "\"}");
+                        host.FocusContent();
+                    }
+                    return;
+                }
+                if (type != "insert") return;
 
+                bool display = data.ContainsKey("display") && Convert.ToBoolean(data["display"]);
+                string docx = data.ContainsKey("docx") ? Convert.ToString(data["docx"]) : null;
+                string latex = data.ContainsKey("latex") ? Convert.ToString(data["latex"]) : "";
+                string linear = data.ContainsKey("linear") ? Convert.ToString(data["linear"]) : LatexLinear.Convert(latex);
+
+                paneOpen = false;
+                suppress = true;
+                try
+                {
+                    pane.Visible = false;
+                    InsertFormula(docx, linear, display, pendingPosition);
+                }
+                finally
+                {
+                    suppress = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("message: " + ex);
+            }
+        }
+
+        private void InsertFormula(string docxBase64, string linear, bool display, int position)
+        {
             Word.Document document = Application.ActiveDocument;
             Word.UndoRecord undo = Application.UndoRecord;
             undo.StartCustomRecord("Word LaTeX 公式");
             try
             {
-                if (display)
+                if (!string.IsNullOrEmpty(docxBase64))
                 {
-                    Word.Range block = document.Range(position, position);
-                    block.Text = "\r" + linear + " \r";
-                    int equationStart = position + 1;
-                    Word.Range equation = document.Range(equationStart, equationStart + linear.Length);
-                    document.OMaths.Add(equation);
-                    Word.OMath math = document.OMaths[document.OMaths.Count];
-                    math.BuildUp();
-                    math.Type = Word.WdOMathType.wdOMathDisplay;
-                    // Put the caret at the start of the paragraph after the formula.
-                    Word.Range paragraph = math.Range.Paragraphs[1].Range;
-                    Application.Selection.SetRange(paragraph.End, paragraph.End);
+                    string dir = Path.Combine(Path.GetTempPath(), "WordLatexVsto");
+                    Directory.CreateDirectory(dir);
+                    string path = Path.Combine(dir, "formula.docx");
+                    File.WriteAllBytes(path, Convert.FromBase64String(docxBase64));
+
+                    Word.Range range = document.Range(position, position);
+                    range.InsertFile(path, Type.Missing, Type.Missing, Type.Missing);
+                    Application.Selection.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
                 }
-                else
+                else if (!string.IsNullOrWhiteSpace(linear))
                 {
-                    Word.Range inline = document.Range(position, position);
-                    inline.Text = linear + " ";
-                    Word.Range equation = document.Range(position, position + linear.Length);
-                    document.OMaths.Add(equation);
+                    Word.Range range = document.Range(position, position);
+                    range.Text = linear;
+                    document.OMaths.Add(range);
                     Word.OMath math = document.OMaths[document.OMaths.Count];
                     math.BuildUp();
-                    math.Type = Word.WdOMathType.wdOMathInline;
-                    // The trailing space sits outside the equation, so the caret
-                    // after it is in normal text.
-                    Application.Selection.SetRange(position + linear.Length + 1, position + linear.Length + 1);
+                    math.Type = display ? Word.WdOMathType.wdOMathDisplay : Word.WdOMathType.wdOMathInline;
                 }
 
                 Application.Activate();
-                Log("inserted display=" + display + " source=" + latex + " linear=" + linear);
+                Log("inserted display=" + display + " docx=" + !string.IsNullOrEmpty(docxBase64));
             }
             catch (Exception ex)
             {

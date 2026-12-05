@@ -184,6 +184,10 @@
     <Reference Include="stdole, Version=7.0.3300.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
       <Private>False</Private>
     </Reference>
+    <Reference Include="Microsoft.Web.WebView2.Core">
+      <HintPath>D:\VS community\product\Common7\IDE\PrivateAssemblies\Microsoft.Web.WebView2.Core.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
   </ItemGroup>
 
   <!--
@@ -204,6 +208,7 @@
     <Compile Include="Snippets.g.cs" />
     <Compile Include="SnippetEngine.cs" />
     <Compile Include="FormulaForm.cs" />
+    <Compile Include="WebViewHost.cs" />
     <Compile Include="ThisAddIn.cs">
       <SubType>Code</SubType>
     </Compile>
@@ -291,4 +296,7 @@
       </FlavorProperties>
     </VisualStudio>
   </ProjectExtensions>
+  <Target Name="CopyWebView2Loader" AfterTargets="Build">
+    <Copy SourceFiles="D:\VS community\product\Common7\IDE\PrivateAssemblies\WebView2Loader.dll" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

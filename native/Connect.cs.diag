@@ -1,0 +1,323 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+
+[ComImport, Guid("B65AD801-ABAF-11D0-BB8B-00A0C90F2744"), InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
+public interface IDTExtensibility2
+{
+    void OnConnection([MarshalAs(UnmanagedType.IDispatch)] object application, int connectMode, [MarshalAs(UnmanagedType.IDispatch)] object addInInst, ref Array custom);
+    void OnDisconnection(int removeMode, ref Array custom);
+    void OnAddInsUpdate(ref Array custom);
+    void OnStartupComplete(ref Array custom);
+    void OnBeginShutdown(ref Array custom);
+}
+
+namespace WordLatexNative
+{
+    [ComVisible(true)]
+    [Guid("6F2E7A54-3C1B-4F9A-9E7D-2B5C8A1D4E30")]
+    [ProgId("WordLatexNative.Connect")]
+    [ClassInterface(ClassInterfaceType.None)]
+    public class Connect : IDTExtensibility2
+    {
+        private const int WH_KEYBOARD_LL = 13;
+        private const int WM_KEYDOWN = 0x0100;
+        private const int WM_SYSKEYDOWN = 0x0104;
+
+        private delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct KBDLLHOOKSTRUCT
+        {
+            public int vkCode;
+            public int scanCode;
+            public int flags;
+            public int time;
+            public IntPtr dwExtraInfo;
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr SetWindowsHookEx(int idHook, HookProc lpfn, IntPtr hMod, uint dwThreadId);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool UnhookWindowsHookEx(IntPtr hhk);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetModuleHandle(string lpModuleName);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetKeyboardState(byte[] lpKeyState);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetKeyboardLayout(uint idThread);
+
+        [DllImport("user32.dll")]
+        private static extern int ToUnicodeEx(uint wVirtKey, uint wScanCode, byte[] lpKeyState,
+            [Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pwszBuff, int cchBuff, uint wFlags, IntPtr dwhkl);
+
+        private dynamic app;
+        private IntPtr hook = IntPtr.Zero;
+        private HookProc hookProc;
+        private StringBuilder typed = new StringBuilder();
+        private StringBuilder latex = new StringBuilder();
+
+        private bool mathMode;
+        private bool displayMode;
+        private int mathStart;
+
+        private string displayTrigger = "dm";
+        private string inlineTrigger = "mk";
+        private string serverUrl = "https://localhost:3000/omml";
+
+        public void OnConnection(object application, int connectMode, object addInInst, ref Array custom)
+        {
+            app = application;
+            LoadConfig();
+            ServicePointManager.ServerCertificateValidationCallback = delegate { return true; };
+            hookProc = HookCallback;
+            // hook disabled for diagnostics
+            Debug.WriteLine("WordLatexNative connected, hook=" + hook);
+        }
+
+        public void OnDisconnection(int removeMode, ref Array custom)
+        {
+            if (hook != IntPtr.Zero)
+            {
+                UnhookWindowsHookEx(hook);
+                hook = IntPtr.Zero;
+            }
+        }
+
+        public void OnAddInsUpdate(ref Array custom) { }
+        public void OnStartupComplete(ref Array custom) { }
+        public void OnBeginShutdown(ref Array custom) { }
+
+        private void LoadConfig()
+        {
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WordLatexNative");
+                string path = Path.Combine(dir, "config.json");
+                if (!File.Exists(path))
+                {
+                    Directory.CreateDirectory(dir);
+                    File.WriteAllText(path,
+                        "{\n  \"displayTrigger\": \"dm\",\n  \"inlineTrigger\": \"mk\",\n  \"server\": \"https://localhost:3000/omml\"\n}\n",
+                        new UTF8Encoding(false));
+                    return;
+                }
+                var json = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(path));
+                if (json.ContainsKey("displayTrigger")) displayTrigger = Convert.ToString(json["displayTrigger"]);
+                if (json.ContainsKey("inlineTrigger")) inlineTrigger = Convert.ToString(json["inlineTrigger"]);
+                if (json.ContainsKey("server")) serverUrl = Convert.ToString(json["server"]);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("config: " + ex.Message);
+            }
+        }
+
+        private bool IsWordForeground()
+        {
+            uint pid;
+            GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+            return pid == (uint)Process.GetCurrentProcess().Id;
+        }
+
+        private char Translate(int vk, int scan)
+        {
+            byte[] state = new byte[256];
+            GetKeyboardState(state);
+            var sb = new StringBuilder(8);
+            int result = ToUnicodeEx((uint)vk, (uint)scan, state, sb, sb.Capacity, 0,
+                GetKeyboardLayout(0));
+            if (result > 0 && sb.Length > 0) return sb[0];
+            return '\0';
+        }
+
+        private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            if (nCode < 0 || (wParam != (IntPtr)WM_KEYDOWN && wParam != (IntPtr)WM_SYSKEYDOWN))
+                return CallNextHookEx(hook, nCode, wParam, lParam);
+
+            if (!IsWordForeground())
+                return CallNextHookEx(hook, nCode, wParam, lParam);
+
+            var data = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT));
+            int vk = data.vkCode;
+
+            try
+            {
+                if (mathMode)
+                {
+                    if (vk == 0x0D) // Enter
+                    {
+                        CommitMath();
+                        return (IntPtr)1;
+                    }
+                    if (vk == 0x1B) // Esc
+                    {
+                        mathMode = false;
+                        latex.Clear();
+                        return CallNextHookEx(hook, nCode, wParam, lParam);
+                    }
+                    if (vk == 0x08) // Backspace
+                    {
+                        if (latex.Length > 0) latex.Length--;
+                        return CallNextHookEx(hook, nCode, wParam, lParam);
+                    }
+                    char c = Translate(vk, data.scanCode);
+                    if (c != '\0') latex.Append(c);
+                    return CallNextHookEx(hook, nCode, wParam, lParam);
+                }
+
+                char ch = Translate(vk, data.scanCode);
+                if (ch == '\0')
+                    return CallNextHookEx(hook, nCode, wParam, lParam);
+
+                typed.Append(ch);
+                if (typed.Length > 24) typed.Remove(0, typed.Length - 24);
+
+                if (ch == ' ')
+                {
+                    string buffer = typed.ToString();
+                    if (buffer.EndsWith(displayTrigger + " "))
+                    {
+                        BeginMath(false);
+                        return (IntPtr)1;
+                    }
+                    if (buffer.EndsWith(inlineTrigger + " "))
+                    {
+                        BeginMath(true);
+                        return (IntPtr)1;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("hook: " + ex.Message);
+            }
+
+            return CallNextHookEx(hook, nCode, wParam, lParam);
+        }
+
+        private void BeginMath(bool inline)
+        {
+            dynamic selection = app.Selection;
+            int end = (int)selection.Start;
+            int length = inline ? inlineTrigger.Length : displayTrigger.Length;
+            if (end - length < 0) return;
+            dynamic range = selection.Document.Range(end - length, end);
+            range.Delete();
+            mathStart = end - length;
+            mathMode = true;
+            displayMode = !inline;
+            latex.Clear();
+            typed.Clear();
+        }
+
+        private void CommitMath()
+        {
+            string source = latex.ToString();
+            mathMode = false;
+            latex.Clear();
+            typed.Clear();
+            if (string.IsNullOrWhiteSpace(source)) return;
+
+            string omml = RequestOmml(source, displayMode);
+            if (omml == null)
+            {
+                app.StatusBar = "LaTeX: 无法连接公式服务（请确认本地服务已启动）";
+                return;
+            }
+
+            dynamic document = app.ActiveDocument;
+            int end = (int)app.Selection.Start;
+            if (end <= mathStart) return;
+            dynamic range = document.Range(mathStart, end);
+
+            dynamic undo = app.UndoRecord;
+            undo.StartCustomRecord("Word LaTeX 公式");
+            try
+            {
+                range.InsertXML(omml);
+                app.StatusBar = "LaTeX: 已插入公式";
+            }
+            catch (Exception ex)
+            {
+                app.StatusBar = "LaTeX: 插入失败 - " + ex.Message;
+            }
+            finally
+            {
+                undo.EndCustomRecord();
+            }
+        }
+
+        private string RequestOmml(string source, bool display)
+        {
+            try
+            {
+                var request = (HttpWebRequest)WebRequest.Create(serverUrl);
+                request.Method = "POST";
+                request.ContentType = "application/json";
+                request.Timeout = 4000;
+                string json = "{\"latex\":" + JsonEscape(source) + ",\"display\":" + (display ? "true" : "false") + "}";
+                byte[] bytes = Encoding.UTF8.GetBytes(json);
+                request.ContentLength = bytes.Length;
+                using (var stream = request.GetRequestStream())
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                }
+                using (var response = (HttpWebResponse)request.GetResponse())
+                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+                {
+                    string body = reader.ReadToEnd();
+                    var parsed = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(body);
+                    if (parsed != null && parsed.ContainsKey("omml") && parsed["omml"] != null)
+                        return Convert.ToString(parsed["omml"]);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("omml: " + ex.Message);
+            }
+            return null;
+        }
+
+        private static string JsonEscape(string value)
+        {
+            var sb = new StringBuilder("\"");
+            foreach (char c in value)
+            {
+                switch (c)
+                {
+                    case '"': sb.Append("\\\""); break;
+                    case '\\': sb.Append("\\\\"); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    default:
+                        if (c < 32) sb.Append("\\u").Append(((int)c).ToString("x4"));
+                        else sb.Append(c);
+                        break;
+                }
+            }
+            return sb.Append("\"").ToString();
+        }
+    }
+}

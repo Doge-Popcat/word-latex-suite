@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa5ws9t";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa5ws9t";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa5ws9t";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa5ws9t";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa7b1yh";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa7b1yh";
+import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa7b1yh";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa7b1yh";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
 const BUILD = "b32";
 const input = document.getElementById("input");
@@ -51,6 +51,22 @@ function render() {
         console.error(error);
     }
 }
+const hostBridge = window.chrome && window.chrome.webview ? window.chrome.webview : null;
+/** Replace the whole input while keeping the browser undo stack usable. */
+function replaceInput(text, caret) {
+    input.focus();
+    input.setSelectionRange(0, input.value.length);
+    let inserted = false;
+    try {
+        inserted = document.execCommand("insertText", false, text);
+    }
+    catch {
+        inserted = false;
+    }
+    if (!inserted)
+        input.value = text;
+    input.setSelectionRange(caret, caret);
+}
 function selectTabstop(tabstop) {
     input.focus();
     input.setSelectionRange(tabstop.start, tabstop.end);
@@ -60,18 +76,17 @@ function applyExpansion(expansion, suffix = "") {
         return;
     if (expansion.action) {
         setMode(expansion.action);
-        input.value = expansion.text + suffix;
+        replaceInput(expansion.text + suffix, expansion.caret);
         lastValue = input.value;
         tabstops = [];
         tabIndex = -1;
-        input.setSelectionRange(expansion.caret, expansion.caret);
         setStatus(expansion.action === "display"
             ? "行间公式模式：输入内容后按 Enter"
             : "行内公式模式：输入内容后按 Enter");
         scheduleRender();
         return;
     }
-    input.value = expansion.text + suffix;
+    replaceInput(expansion.text + suffix, expansion.caret);
     lastValue = input.value;
     tabstops = expansion.tabstops;
     tabIndex = tabstops.length ? tabstops[0].index : -1;
@@ -384,13 +399,34 @@ async function insertAtSelection(latex, display) {
     });
 }
 async function insertEquation(target) {
-    if (!officeReady) {
+    if (!officeReady && !hostBridge) {
         setStatus("请在 Word 中打开此加载项后再插入", true);
         return;
     }
     const latex = input.value.trim();
     if (!latex) {
         setStatus("先输入一个 LaTeX 公式", true);
+        return;
+    }
+    // VSTO host: hand the formula to the native add-in, which inserts it and
+    // gives the keyboard back to the document.
+    if (hostBridge) {
+        try {
+            const display = target === "display";
+            const fragment = toWordFragment(parseLatex(latex), display);
+            const base64 = bytesToBase64(equationDocx(fragment, display));
+            hostBridge.postMessage({ type: "insert", latex, display, docx: base64 });
+            input.value = "";
+            lastValue = "";
+            tabstops = [];
+            tabIndex = -1;
+            setStatus("已发送到 Word");
+            scheduleRender();
+        }
+        catch (error) {
+            console.error(error);
+            setStatus(`插入失败：${errorText(error)}`, true);
+        }
         return;
     }
     // Hand focus back to the document before inserting.
@@ -440,6 +476,23 @@ async function convertSelection() {
 const selfTest = expandAtCaret("iiint", 5, snippets)?.text ?? "无";
 const readyStatus = `${snippets.length} 条片段 · ${BUILD} · 自检 iiint→${selfTest}`;
 setStatus(readyStatus);
+if (hostBridge) {
+    hostBridge.addEventListener("message", (event) => {
+        const data = event && event.data ? event.data : null;
+        if (!data || data.type !== "open")
+            return;
+        setMode(data.mode === "display" ? "display" : "inline");
+        input.value = "";
+        lastValue = "";
+        tabstops = [];
+        tabIndex = -1;
+        input.focus();
+        setStatus(data.mode === "display" ? "行间公式：输入后按 Enter" : "行内公式：输入后按 Enter");
+        scheduleRender();
+    });
+    hostBridge.postMessage({ type: "ready" });
+    setStatus("Word 侧边栏模式，等待 dm / mk");
+}
 if (typeof Office !== "undefined") {
     Office.onReady((info) => {
         if (info && info.host === Office.HostType.Word) {
