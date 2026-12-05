@@ -152,19 +152,19 @@ namespace WordLatexVsto
         private static bool ApplyQuote(Word.Application app, Word.Range paragraph, int start, int markerLength)
         {
             paragraph.ParagraphFormat.LeftIndent = 18f;
+            paragraph.Borders[Word.WdBorderType.wdBorderTop].LineStyle = Word.WdLineStyle.wdLineStyleNone;
+            paragraph.Borders[Word.WdBorderType.wdBorderBottom].LineStyle = Word.WdLineStyle.wdLineStyleNone;
             Word.Border border = paragraph.Borders[Word.WdBorderType.wdBorderLeft];
             border.LineStyle = Word.WdLineStyle.wdLineStyleSingle;
-            border.LineWidth = Word.WdLineWidth.wdLineWidth150pt;
+            border.LineWidth = Word.WdLineWidth.wdLineWidth300pt;
             app.ActiveDocument.Range(start, start + markerLength).Delete();
             return true;
         }
 
         private static bool ApplyRule(Word.Application app, Word.Range paragraph)
         {
-            paragraph.Text = "";
-            Word.Border border = paragraph.Borders[Word.WdBorderType.wdBorderTop];
-            border.LineStyle = Word.WdLineStyle.wdLineStyleSingle;
-            border.LineWidth = Word.WdLineWidth.wdLineWidth150pt;
+            paragraph.Text = new string((char)0x2014, 40);
+            paragraph.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphLeft;
             return true;
         }
 
@@ -225,6 +225,7 @@ namespace WordLatexVsto
         }
     }
 }
+
 
 
 
