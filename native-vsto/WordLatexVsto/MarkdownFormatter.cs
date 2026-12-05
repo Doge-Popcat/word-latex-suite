@@ -20,7 +20,26 @@ namespace WordLatexVsto
         private static readonly Regex Heading = new Regex(@"^(#{1,6})\s");
         private static readonly Regex Bullet = new Regex(@"^[-*]\s");
         private static readonly Regex Numbered = new Regex(@"^\d+\.\s");
-        private static readonly Regex Quote = new Regex(@"^>\s");
+        private static readonly Regex Quote = new Regex(@"^>>\s");
+        private static readonly Regex Link = new Regex(@"\[([^\]\r\n]+)\]\(([^)\r\n]+)\)$");
+        private static readonly Regex Rule = new Regex(@"^(-{3,}|\*{3,}|_{3,})$");
+        private static bool inCodeBlock;
+
+        public static class Options
+        {
+            public static bool Enabled = true;
+            public static bool Bold = true;
+            public static bool Highlight = true;
+            public static bool Italic = true;
+            public static bool Strike = true;
+            public static bool Code = true;
+            public static bool CodeBlock = true;
+            public static bool Link = true;
+            public static bool Rule = true;
+            public static bool Quote = true;
+            public static bool Heading = true;
+            public static bool List = true;
+        }
 
         public static bool TryFormat(Word.Application app)
         {
@@ -47,25 +66,53 @@ namespace WordLatexVsto
                 if (text.EndsWith("\r")) text = text.Substring(0, text.Length - 1);
                 if (offset > text.Length) offset = text.Length;
                 string before = text.Substring(0, offset).TrimEnd();
+                if (!Options.Enabled) return false;
+
+                // Fenced code: a paragraph holding only ``` toggles the mode.
+                string trimmed = before.Trim();
+                if (Options.CodeBlock && trimmed == "```")
+                {
+                    inCodeBlock = !inCodeBlock;
+                    paragraph.Text = "";
+                    paragraph.Font.Name = "Consolas";
+                    return true;
+                }
+                if (inCodeBlock)
+                {
+                    paragraph.Font.Name = "Consolas";
+                    return false;
+                }
 
                 // Paragraph-level markers, applied right after the space.
-                Match heading = Heading.Match(before);
-                if (heading.Success) return ApplyHeading(app, paragraph, start, heading.Length, heading.Groups[1].Length);
+                if (Options.Heading)
+                {
+                    Match heading = Heading.Match(before);
+                    if (heading.Success) return ApplyHeading(app, paragraph, start, heading.Length, heading.Groups[1].Length);
+                }
+
+                if (Options.Rule && Rule.IsMatch(trimmed)) return ApplyRule(app, paragraph);
 
                 // Unordered lists are disabled for now: Word's own bullet
                 // handling takes precedence and fights the formatter.
-                Match numbered = Numbered.Match(before);
-                if (numbered.Success) return ApplyList(app, paragraph, start, numbered.Length, false);
-                Match quote = Quote.Match(before);
-                if (quote.Success) return ApplyQuote(app, paragraph, start, quote.Length);
+                if (Options.List)
+                {
+                    Match numbered = Numbered.Match(before);
+                    if (numbered.Success) return ApplyList(app, paragraph, start, numbered.Length, false);
+                }
+                if (Options.Quote)
+                {
+                    Match quote = Quote.Match(before);
+                    if (quote.Success) return ApplyQuote(app, paragraph, start, quote.Length);
+                }
 
                 // Inline markers, applied when the closing marker is typed.
-                return ApplyInline(app, paragraph, start, before, Bold, "bold")
-                    || ApplyInline(app, paragraph, start, before, Highlight, "highlight")
-                    || ApplyInline(app, paragraph, start, before, Strike, "strike")
-                    || ApplyInline(app, paragraph, start, before, Code, "code")
-                    || ApplyInline(app, paragraph, start, before, Italic, "italic")
-                    || ApplyInline(app, paragraph, start, before, ItalicUnder, "italic");
+                return (Options.Bold && ApplyInline(app, paragraph, start, before, Bold, "bold"))
+                    || (Options.Highlight && ApplyInline(app, paragraph, start, before, Highlight, "highlight"))
+                    || (Options.Strike && ApplyInline(app, paragraph, start, before, Strike, "strike"))
+                    || (Options.Code && ApplyInline(app, paragraph, start, before, Code, "code"))
+                    || (Options.Italic && ApplyInline(app, paragraph, start, before, Italic, "italic"))
+                    || (Options.Italic && ApplyInline(app, paragraph, start, before, ItalicUnder, "italic"))
+                    || (Options.Link && ApplyLink(app, paragraph, start, before));
             }
             catch
             {
@@ -101,6 +148,32 @@ namespace WordLatexVsto
             return true;
         }
 
+        private static bool ApplyRule(Word.Application app, Word.Range paragraph)
+        {
+            paragraph.Text = "";
+            Word.Border border = paragraph.Borders[Word.WdBorderType.wdBorderBottom];
+            border.LineStyle = Word.WdLineStyle.wdLineStyleSingle;
+            border.LineWidth = Word.WdLineWidth.wdLineWidth150pt;
+            return true;
+        }
+
+        private static bool ApplyLink(Word.Application app, Word.Range paragraph, int start, string before)
+        {
+            Match match = Link.Match(before);
+            if (!match.Success) return false;
+            string text = match.Groups[1].Value;
+            string url = match.Groups[2].Value;
+            if (text.Length == 0 || url.Length == 0) return false;
+            Word.Document document = app.ActiveDocument;
+            int begin = start + match.Index;
+            document.Range(begin, begin + match.Length).Text = text;
+            Word.Range anchor = document.Range(begin, begin + text.Length);
+            object address = url;
+            object display = text;
+            object missing = Type.Missing;
+            document.Hyperlinks.Add(anchor, ref address, ref missing, ref missing, ref display);
+            return true;
+        }
         private static bool ApplyInline(Word.Application app, Word.Range paragraph, int start,
             string before, Regex pattern, string kind)
         {
@@ -141,6 +214,9 @@ namespace WordLatexVsto
         }
     }
 }
+
+
+
 
 
 

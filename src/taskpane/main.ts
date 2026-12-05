@@ -689,6 +689,24 @@ const setEnabledEl = document.getElementById("set-enabled") as HTMLInputElement;
 const setModeEl = document.getElementById("set-trigger-mode") as HTMLSelectElement;
 const setChemEl = document.getElementById("set-chem-font") as HTMLInputElement;
 const snippetListEl = document.getElementById("snippet-list") as HTMLElement;
+const setMathFontEl = document.getElementById("set-math-font") as HTMLSelectElement;
+const MD_KEYS = ["enabled","bold","italic","highlight","strike","code","codeblock","link","rule","quote","heading"];
+function readMarkdownSettings(): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  for (const key of MD_KEYS) {
+    const el = document.getElementById("md-" + key) as HTMLInputElement | null;
+    out[key] = el ? el.checked : true;
+  }
+  return out;
+}
+function sendSettings(): void {
+  if (!hostBridge) return;
+  hostBridge.postMessage({
+    type: "settings",
+    mathFont: localStorage.getItem("ls-math-font") || "Cambria Math",
+    markdown: JSON.parse(localStorage.getItem("ls-markdown") || "{}"),
+  });
+}
 let settingsWorking: SnippetLike[] = [];
 
 function makeInput(value: string, field: string, placeholder?: string): HTMLInputElement {
@@ -748,6 +766,12 @@ function openSettings(): void {
   setEnabledEl.checked = enabled;
   setModeEl.value = triggerMode;
   setChemEl.value = localStorage.getItem("ls-chemistry-font") || "Cambria Math";
+  setMathFontEl.value = localStorage.getItem("ls-math-font") || "Cambria Math";
+  const md = JSON.parse(localStorage.getItem("ls-markdown") || "{}");
+  for (const key of MD_KEYS) {
+    const el = document.getElementById("md-" + key) as HTMLInputElement | null;
+    if (el) el.checked = md[key] !== false;
+  }
   settingsWorking = snippets.slice();
   renderSnippetList(settingsWorking);
   settingsEl.classList.remove("hidden");
@@ -819,6 +843,7 @@ if (hostBridge) {
     scheduleRender();
   });
   hostBridge.postMessage({ type: "ready" });
+  sendSettings();
   setStatus("Word 侧边栏模式，等待 dm / mk");
 }
 
@@ -834,4 +859,5 @@ if (typeof Office !== "undefined") {
 } else {
   setStatus("浏览器预览模式：插入功能需在 Word 中运行");
 }
+
 

@@ -27,6 +27,7 @@ namespace WordLatexVsto
         private string displayTrigger = "dm";
         private string inlineTrigger = "mk";
         private string chemistryFont = "Cambria Math";
+        private string mathFont = "Cambria Math";
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -256,6 +257,28 @@ namespace WordLatexVsto
                     }
                     return;
                 }
+                if (type == "settings")
+                {
+                    if (data.ContainsKey("mathFont")) mathFont = Convert.ToString(data["mathFont"]);
+                    var md = data.ContainsKey("markdown") ? data["markdown"] as Dictionary<string, object> : null;
+                    if (md != null)
+                    {
+                        Func<string, bool> flag = key => !md.ContainsKey(key) || Convert.ToBoolean(md[key]);
+                        MarkdownFormatter.Options.Enabled = flag("enabled");
+                        MarkdownFormatter.Options.Bold = flag("bold");
+                        MarkdownFormatter.Options.Italic = flag("italic");
+                        MarkdownFormatter.Options.Highlight = flag("highlight");
+                        MarkdownFormatter.Options.Strike = flag("strike");
+                        MarkdownFormatter.Options.Code = flag("code");
+                        MarkdownFormatter.Options.CodeBlock = flag("codeblock");
+                        MarkdownFormatter.Options.Link = flag("link");
+                        MarkdownFormatter.Options.Rule = flag("rule");
+                        MarkdownFormatter.Options.Quote = flag("quote");
+                        MarkdownFormatter.Options.Heading = flag("heading");
+                    }
+                    Log("settings mathFont=" + mathFont);
+                    return;
+                }
                 if (type == "convert")
                 {
                     ConvertSelectionToMath();
@@ -307,6 +330,7 @@ namespace WordLatexVsto
                     document.OMaths.Add(equation);
                     Word.OMath math = document.OMaths[document.OMaths.Count];
                     math.BuildUp();
+                    try { math.Range.Font.Name = mathFont; } catch { }
                     math.Type = Word.WdOMathType.wdOMathInline;
                     if (linear.IndexOf('"') >= 0)
                     {
@@ -340,6 +364,7 @@ namespace WordLatexVsto
                     document.OMaths.Add(range);
                     Word.OMath math = document.OMaths[document.OMaths.Count];
                     math.BuildUp();
+                    try { math.Range.Font.Name = mathFont; } catch { }
                     math.Type = display ? Word.WdOMathType.wdOMathDisplay : Word.WdOMathType.wdOMathInline;
                 }
 
@@ -480,5 +505,6 @@ namespace WordLatexVsto
         }
     }
 }
+
 
 
