@@ -928,8 +928,9 @@ function linearNode(node: MathNode): string {
     case "nary": {
       const sub = node.sub && node.sub.length ? "_" + linearWrap(toUnicodeMath(node.sub)) : "";
       const sup = node.sup && node.sup.length ? "^" + linearWrap(toUnicodeMath(node.sup)) : "";
-      // Empty operand: emit just the operator (and limits), no placeholder.
-      if (!node.body.length) return node.chr + sub + sup;
+      // Empty operand: emit the operator as literal text so Word does not
+      // create a nary with an empty (dotted) operand slot.
+      if (!plainText(node.body).trim()) return '"' + node.chr + '"' + sub + sup;
       return node.chr + sub + sup + " " + toUnicodeMath(node.body);
     }
     case "delim":
