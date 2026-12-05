@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -161,11 +161,6 @@ namespace WordLatexVsto
                 if (caret < 2) return;
                 Word.Document document = selection.Document;
                 if (document == null) return;
-
-                if (pane == null || !pane.Visible)
-                {
-                    if (MarkdownFormatter.TryFormat(Application)) return;
-                }
 
                 int from = Math.Max(0, caret - 64);
                 // Use the original text: ToLowerInvariant can change the length
