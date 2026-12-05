@@ -1,9 +1,9 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa5qm6y";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa5qm6y";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa5qm6y";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa5qm6y";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa5ws9t";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa5ws9t";
+import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa5ws9t";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa5ws9t";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
-const BUILD = "b31";
+const BUILD = "b32";
 const input = document.getElementById("input");
 const preview = document.getElementById("preview");
 const statusEl = document.getElementById("status");
@@ -347,21 +347,32 @@ async function insertAtSelection(latex, display) {
             catch {
                 // Leave Word's default selection if the host lacks these APIs.
             }
+            try {
+                // Best effort: ask Word to activate the document window.
+                context.document.activate?.();
+                await context.sync();
+            }
+            catch {
+                // Not available in every host.
+            }
         });
-        // A second selection after the pane's focus settles helps Word take the
-        // keyboard focus back from the task pane in some builds.
-        setTimeout(() => {
-            void Word.run(async (context) => {
-                try {
-                    const last = context.document.body.paragraphs.getLast();
-                    last.getRange("Start").select();
-                    await context.sync();
-                }
-                catch {
-                    // ignore
-                }
-            });
-        }, 150);
+        // Release the pane's focus, then re-select a few times: some WebView2
+        // builds hand the keyboard back only after the pane loses focus.
+        document.activeElement?.blur();
+        for (const delay of [50, 300, 800]) {
+            setTimeout(() => {
+                void Word.run(async (context) => {
+                    try {
+                        const last = context.document.body.paragraphs.getLast();
+                        last.getRange("Start").select();
+                        await context.sync();
+                    }
+                    catch {
+                        // ignore
+                    }
+                });
+            }, delay);
+        }
         return;
     }
     catch (error) {
@@ -391,7 +402,9 @@ async function insertEquation(target) {
         lastValue = "";
         tabstops = [];
         tabIndex = -1;
-        setStatus(target === "display" ? "已插入行间公式" : "已插入行内公式");
+        setStatus(target === "display"
+            ? "已插入行间公式（若光标不响应，请点一下文档）"
+            : "已插入行内公式（若光标不响应，请点一下文档）");
         scheduleRender();
     }
     catch (error) {
