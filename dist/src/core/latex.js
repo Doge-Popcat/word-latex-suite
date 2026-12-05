@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxabecq4";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxabecq4";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxabksnx";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxabksnx";
 function isEmptyNode(node) {
     if (node.type === "run")
         return node.text === "";
@@ -278,7 +278,12 @@ class Parser {
                     .replace(/\\bond\{([^{}]*)\}/g, (_, kind) => kind.indexOf("~") >= 0 ? bondChar(kind) : "\\bond{" + kind + "}");
                 if (mhchemParser) {
                     try {
-                        const tex = cleanMhchem(mhchemParser.toTex(withBonds, name === "ce" ? "ce" : "pu"));
+                        let tex = cleanMhchem(mhchemParser.toTex(withBonds, name === "ce" ? "ce" : "pu"));
+                        if (name === "pu") {
+                            // Word's UnicodeMath turns "m/s" into a stacked fraction; use a
+                            // division slash glyph so units stay on one line.
+                            tex = tex.replace(/\//g, "∕");
+                        }
                         return { type: "group", body: markChem(parseLatex(tex)) };
                     }
                     catch {

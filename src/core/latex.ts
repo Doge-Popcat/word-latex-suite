@@ -276,7 +276,12 @@ class Parser {
           );
         if (mhchemParser) {
           try {
-            const tex = cleanMhchem(mhchemParser.toTex(withBonds, name === "ce" ? "ce" : "pu"));
+            let tex = cleanMhchem(mhchemParser.toTex(withBonds, name === "ce" ? "ce" : "pu"));
+            if (name === "pu") {
+              // Word's UnicodeMath turns "m/s" into a stacked fraction; use a
+              // division slash glyph so units stay on one line.
+              tex = tex.replace(/\//g, "∕");
+            }
             return { type: "group", body: markChem(parseLatex(tex)) };
           } catch {
             /* fall through to plain text */
