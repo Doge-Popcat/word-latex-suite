@@ -1,125 +1,121 @@
 # Word LaTeX Suite
 
-把 [Obsidian LaTeX Suite](https://github.com/artisticat1/obsidian-latex-suite) 的公式输入体验带到 Microsoft Word：用 `dm`、`mk`、`//`、`sq`、`rd`、`int`、`sum`、`pmat` 这类简写快速写出 LaTeX，再一键插入为**原生 Word 公式**（OMML，可继续用 Word 公式编辑器编辑）。
+把 Obsidian/LaTeX Suite 的简写体验带进 Microsoft Word：在正文里输入 `mk` / `dm` 打开公式面板，用简写快速写公式，插入的是 Word 原生公式（可继续编辑、可 Ctrl+Z），化学式、单位、矩阵、Markdown 行内格式都能用。
 
-```
-输入：  \frac{\partial f}{\partial x} + \int_{0}^{1} x \, dx
-得到：  原生 Word 公式（分式、积分、上下限都由 Word 自己排版）
-```
-
-![生成的 Word 公式示例](docs/images/omml-sample.png)
-
-## 它解决了什么
-
-Obsidian 里 LaTeX Suite 的核心是「触发器 + Tab → 展开成 LaTeX」。Word 没有等价的按键钩子（Office.js 无法拦截文档内键盘事件），所以本项目采用**任务窗格**形态：
-
-- 在窗格里用完全相同的简写体系输入，`Tab` 展开、`Shift+Tab` 回退、占位符自动选中；
-- 窗格里实时预览排版效果；
-- 按 `Enter` 插入行内公式，`Ctrl+Enter` 插入行间公式，落到文档里的是 **Word 原生公式**，不是图片、不是纯文本；
-- 也可以选中文档里已有的 LaTeX 文本，点「转换选中文本」直接替换为公式。
-
-> 想要「在正文里直接按 Tab」的原生体验，需要 COM 加载项 + 键盘钩子（仅 Windows），见 [docs/DESIGN.md](docs/DESIGN.md) 的路线对比。本仓库先把跨平台、可安装、可测试的 TS/Office.js 版本做完整。
+> 目前面向 Windows + Microsoft Word（VSTO 加载项 + WebView2 面板），中文界面。
 
 ## 功能
 
-- **180+ 条片段**，直接从 Obsidian LaTeX Suite 的 `data.json` 转换而来（希腊字母、运算符、积分/求和、矩阵、物理/化学、泰勒展开……）。
-- 完整片段语义：字面量触发器、正则触发器、`w` 词边界、`m/t` 模式、`priority`、`[[n]]` 捕获组、`$0`/`${0:默认值}` 占位符。
-- `dm` / `mk` 切换行间/行内模式。
-- LaTeX → OMML 转换器：分式、根式、上下标、n 元运算（积分/求和）、定界符、重音、矩阵/`cases`、`\text`、`\mathbb`/`\mathcal`/`\mathbf`、`\lim`、`\bra`/`\ket`、`\ce`/`\pu` 等。
-- 无第三方排版依赖的 HTML 预览（离线可用）。
-- 纯 TypeScript 核心 + Node 测试；OMML 已用真实 Word 打开验证（见 `build/omml-test.docx` 的生成脚本）。
+- **行内 / 行间公式**：正文输入 `mk`（行内）或 `dm`（行间）打开面板，回车插入到当前光标处；`Ctrl+Enter` 强制行间，`Esc` 清空。
+- **161 条简写**：`//` 分式、`sq` 根号、`@a`…`@z` 希腊字母、`int`/`sum`/`oint`、`pmat` 矩阵、`tayl` 泰勒展开等；完整列表见 [docs/shortcuts.md](docs/shortcuts.md)。
+- **化学式**：内置 mhchem 解析器，`\ce{H2O}` 自动下标、`\ce{Fe^3+}` 电荷、`\ce{CuSO4.5H2O}` 水合物、`\ce{A <=> B}` 箭头；`\pu{9.81 m/s^2}` 单位保持一行；键简写 `--1`/`--2`/`--3`/`--~`/`--=`/`---`（仅在 `\ce{}`/`\pu{}` 内生效）。
+- **Markdown 行内格式**（正文直接输入）：`**粗体**`、`*斜体*`、`==高亮==`、`~~删除线~~`。
+- **设置页**：启用/关闭插件、触发方式（立即 / 空格 / Tab）、化学字体、公式字体、Markdown 开关，以及简写的新增/删除/修改/恢复默认。
+- **公式字体**：Cambria Math、Latin Modern Math、STIX Two Math、XITS Math、Times New Roman（后三种需安装随仓库分发的字体）。
+- **转换选中**：把选中的 LaTeX 文本替换为公式（工具栏或面板按钮）。
 
-## 快速开始
+## 安装
 
-### 1. 构建
+### 前置条件
 
-```bash
+- Windows + Microsoft Word（2016/2019/2021/365，VSTO 运行时需已安装）；
+- [Node.js](https://nodejs.org/) 18+（用于本地静态服务器）。
+
+### 1. 获取代码
+
+```powershell
+git clone https://github.com/Doge-Popcat/word-latex-suite.git
+cd word-latex-suite
 npm install
-npm run build     # tsc -> dist/ + 拷贝静态资源
-npm test          # 25 个单元测试（片段引擎 + LaTeX/OMML）
-npm start         # 本地静态服务器 http://localhost:3000
+npm run build
 ```
 
-### 2. 在浏览器里预览
+### 2. 启动面板服务器
 
-打开 <http://localhost:3000/src/taskpane/index.html>，输入 `//` 后按 Tab 可以看到分式展开效果（浏览器里只能预览，插入按钮需要 Word）。
+```powershell
+node tools/serve.mjs 3001
+```
 
-### 3. 侧加载到 Word（Windows）
+面板地址为 `http://localhost:3001/src/taskpane/index.html`，VSTO 加载项启动时会请求该地址，所以请保持这个窗口运行（或做成开机启动）。
 
-1. `npm start` 保持运行；
-2. 把 `manifest.xml` 复制到一个共享文件夹（例如 `C:\addins`），在 Word 里 *文件 → 选项 → 信任中心 → 信任中心设置 → 受信任的加载项目录* 添加该文件夹并勾选「在菜单中显示」；
-3. 重启 Word，*插入 → 我的加载项 → 共享文件夹 → Word LaTeX Suite*；
-4. 或者用 `npx office-addin-debugging start manifest.xml`（需要安装 `office-addin-debugging`）。
+### 3. 安装 VSTO 加载项
 
-> 开发期 manifest 使用 `http://localhost:3000`（Word 对 localhost 放行）。正式分发时应改为 HTTPS：
-> 用 `npx office-addin-dev-certs install` 生成受信任证书，把 `tools/serve.mjs` 换成 HTTPS 服务，
-> 并同步修改 `manifest.xml` 里的 URL。
+构建：
+
+```powershell
+& "D:\VS community\product\MSBuild\Current\Bin\MSBuild.exe" `
+  native-vsto\WordLatexVsto\WordLatexVsto.csproj /p:Configuration=Debug `
+  "/p:VSToolsPath=D:\VS community\product\MSBuild\Microsoft\VisualStudio\v18.0" /p:VisualStudioVersion=18.0
+```
+
+注册（当前用户）：
+
+```powershell
+$manifest = (Resolve-Path "native-vsto\WordLatexVsto\bin\Debug\WordLatexVsto.vsto").Path
+reg add "HKCU\Software\Microsoft\Office\Word\Addins\WordLatexVsto" /v Description /d "Word LaTeX Suite" /f
+reg add "HKCU\Software\Microsoft\Office\Word\Addins\WordLatexVsto" /v FriendlyName /d "Word LaTeX Suite" /f
+reg add "HKCU\Software\Microsoft\Office\Word\Addins\WordLatexVsto" /v LoadBehavior /t REG_DWORD /d 3 /f
+reg add "HKCU\Software\Microsoft\Office\Word\Addins\WordLatexVsto" /v Manifest /d "file:///$($manifest.Replace('\','/'))|vstolocal" /f
+```
+
+重启 Word。正文输入 `mk` 或 `dm` 即可打开面板；也可以点击 Word 功能区下方的 **LaTeX Suite** 工具栏「公式输入」。
+
+### 4. 安装可选公式字体（可选，需管理员）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\install-fonts.ps1
+```
 
 ## 使用
 
-| 输入 | 说明 |
+| 操作 | 方式 |
 | --- | --- |
-| `dm` + Tab | 切换到行间公式模式 |
-| `mk` + Tab | 切换到行内公式模式 |
-| `//` | `\frac{}{}`，光标落在分子 |
-| `sq` | `\sqrt{}` |
-| `rd` | 上标 `^{}` |
-| `_` | 下标 `_{}` |
-| `@a` … `@z` | α…ω（`@G` 等大写为 Γ…Ω） |
-| `int` / `sum` / `prod` | 积分 / 求和 / 连乘 |
-| `dint` / `oinf` / `infi` | 定积分 / 0→∞ / -∞→∞ |
-| `pmat` / `bmat` / `cases` | 矩阵 / 方括号矩阵 / 分段函数 |
+| 打开面板 | 正文输入 `mk`（行内）/ `dm`（行间），或工具栏「公式输入」 |
+| 插入 | 面板输入后 `Enter` |
+| 换行内/行间 | 面板顶部「行内 / 行间」，或 `Ctrl+Enter` |
+| 占位符跳转 | `Tab` / `Shift+Tab` |
+| 清空 | `Esc` |
+| 转换选中文本 | 工具栏「转换选中」或面板「转换选中文本」 |
+| 设置 | 面板右上角「设置」 |
+
+### 简写速查（部分）
+
+| 简写 | 作用 |
+| --- | --- |
+| `//` | 分式 |
+| `sq` | 根号 |
+| `rd` / `_` | 上标 / 下标 |
+| `@a` … `@z` | 希腊字母（`@G` 大写） |
+| `int` / `sum` / `oint` / `iint` / `iiint` | 积分 / 求和 |
+| `pmat` | 矩阵 |
 | `tayl` | 泰勒展开 |
-| `hat` `vec` `bar` `dot` | 重音 |
-| `lr(` `lr[` `lr{` | 自动定界符 |
+| `cee` / `pu` | 化学式 / 单位 |
+| `--1` `--2` `--3` `--~` `--=` `---` | 化学键（`\ce` 内） |
+| `**粗体**` `*斜体*` `==高亮==` `~~删除线~~` | 正文 Markdown |
 
-`Tab` / `Shift+Tab` 在占位符之间跳转；`Ctrl+Enter` 强制行间插入；`Esc` 清空。
-
-**边输入边替换**：像 LaTeX Suite 一样，触发词打完就会自动展开，不需要每次都按 Tab：
-
-- 以符号结尾的触发词（`//`、`_`、`->`、`<=`、`...` 等）在输入最后一个符号时立即展开；
-- 以字母结尾的触发词（`int`、`sum`、`@a`、`dm`、`sq` …）在输入空格时展开，空格会被吃掉；
-- 任何时候按 `Tab` 也可以手动展开。
-
-例如输入 `//` 直接得到 `\frac{}{}`，输入 `int ` （带空格）直接得到 `\int`，输入 `_` 直接得到 `_{}`。这些行为由片段的 `A` 选项控制（`A` = 自动），与 Obsidian 插件一致。
-
-**分式糖**：`//` 紧跟在内容后面时，会把前面的内容抓成分母：
-
-| 输入 | 结果 |
-| --- | --- |
-| `1//2` | `\frac{1}{2}`（`1` 被吃进分子） |
-| `1 //2` | `1 \frac{}{}`（有空格，`1` 留在外面） |
-| `{a+b}//` | `\frac{a+b}{}` |
-
-**占位符分组**：同一个编号（如 `${0:f}` 出现 3 次）算**一个** Tab 停靠点，这与 Obsidian 插件一致。`tayl` 有 12 个占位符、4 组，所以 Tab 停 4 次，不是 12 次。
-
-## 项目结构
-
-```
-src/core/           片段引擎、LaTeX 解析器、OMML 生成器、符号表（无 DOM 依赖）
-src/taskpane/       任务窗格 UI（Office.js）
-src/commands/       FunctionFile（manifest 要求）
-snippets/           由 Obsidian data.json 转换出的片段
-tools/              片段转换、默认片段生成、构建、静态服务、Word 验证脚本
-test/               node:test 单元测试
-docs/               设计、安装、片段语法
-```
-
-## 片段来源与二次开发
-
-`npm run gen:defaults -- <data.json>` 会把 Obsidian LaTeX Suite 的配置转换为 `snippets/snippets.js`，
-再执行 `npm run gen:snippets` 生成类型化的 `src/core/default-snippets.ts`。语法与 Obsidian 一致，
-额外支持 `action: "display" | "inline"`（把 `dm`/`mk` 的 Markdown 定界符换成 Word 的建公式动作）。
-
-详见 [docs/SNIPPETS.md](docs/SNIPPETS.md)。
+完整 161 条见 [docs/shortcuts.md](docs/shortcuts.md)。
 
 ## 已知限制
 
-- **不能在正文里直接按 Tab 展开**：Office.js 没有文档级键盘事件。窗格输入是当前平台下的可行方案。
-- 预览是自绘 HTML，个别冷门 LaTeX 结构可能与 Word 排版略有差异；以插入后的 Word 公式为准。
-- `\ce{}` / `\pu{}` 化学式按普通文本处理，不做 mhchem 排版。
-- 视觉选择类片段（Obsidian 的 `${VISUAL}`）暂未移植。
+- 中文输入法状态下 `mk` / `dm` 不会被识别（未修改 IME 行为）；
+- 行内公式使用 UnicodeMath，字体固定为 Cambria Math；行间公式（OMML）才跟随「公式字体」设置；
+- Markdown 的 `- ` 无序列表未启用（Word 自带自动项目符号优先）；
+- 面板依赖本地 3001 端口的静态服务器。
 
-## License
+## 开发
 
-MIT
+```powershell
+npm run build          # 编译 TypeScript 并复制静态资源
+npm run audit          # 简写渲染审计（build/audit-*.html）
+```
+
+目录：
+
+- `src/core/`：简写引擎、LaTeX/mhchem 解析、OMML/docx 生成；
+- `src/taskpane/`：WebView2 面板（HTML/CSS/TS）；
+- `native-vsto/`：C# VSTO 加载项；
+- `tools/`：本地服务器、简写转换、字体安装脚本。
+
+## 许可证
+
+代码 MIT；随仓库分发的数学字体为 SIL OFL / GUST 许可（见 `assets/fonts`）。
