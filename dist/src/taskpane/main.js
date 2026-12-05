@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxaanura";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxaanura";
-import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxaanura";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxaanura";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxaaz0eq";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxaaz0eq";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxaaz0eq";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxaaz0eq";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 const snippets = sortSnippets(DEFAULT_SNIPPETS);

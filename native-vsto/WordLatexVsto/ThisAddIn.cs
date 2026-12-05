@@ -239,6 +239,7 @@ namespace WordLatexVsto
                 string docx = data.ContainsKey("docx") ? Convert.ToString(data["docx"]) : null;
                 string latex = data.ContainsKey("latex") ? Convert.ToString(data["latex"]) : "";
                 string linear = data.ContainsKey("linear") ? Convert.ToString(data["linear"]) : LatexLinear.Convert(latex);
+                Log("insert msg latex=[" + latex + "] linear=[" + linear + "]");
 
                 int position = pendingValid ? pendingPosition : Application.Selection.Start;
                 pendingValid = false;

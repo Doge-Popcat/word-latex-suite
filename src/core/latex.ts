@@ -251,8 +251,11 @@ class Parser {
       case "ce": {
         // mhchem-style chemistry: let the parser add subscripts/charges/units.
         const raw = this.readRawGroup();
-        // Bond shorthand: --1 / --2 / --3 / --~ / --= become mhchem bonds.
-        const withBonds = raw.replace(/--([123~=])/g, (_, kind: string) => "\\bond{" + kind + "}");
+        // Bond shorthand: --1 / --2 / --3 / --~ / --= become bond glyphs,
+        // and explicit \bond{...} is mapped before mhchem composes it.
+        const withBonds = raw
+          .replace(/--([123~=])/g, (_, kind: string) => bondChar(kind))
+          .replace(/\\bond\{([^{}]*)\}/g, (_, kind: string) => bondChar(kind));
         if (mhchemParser) {
           try {
             const tex = cleanMhchem(mhchemParser.toTex(withBonds, name === "ce" ? "ce" : "pu"));
