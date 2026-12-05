@@ -52,12 +52,12 @@ function selectTabstop(tabstop) {
     input.focus();
     input.setSelectionRange(tabstop.start, tabstop.end);
 }
-function applyExpansion(expansion) {
+function applyExpansion(expansion, suffix = "") {
     if (!expansion)
         return;
     if (expansion.action) {
         setMode(expansion.action);
-        input.value = expansion.text;
+        input.value = expansion.text + suffix;
         lastValue = input.value;
         tabstops = [];
         tabIndex = -1;
@@ -68,7 +68,7 @@ function applyExpansion(expansion) {
         scheduleRender();
         return;
     }
-    input.value = expansion.text;
+    input.value = expansion.text + suffix;
     lastValue = input.value;
     tabstops = expansion.tabstops;
     tabIndex = tabstops.length ? tabstops[0].index : -1;
@@ -81,6 +81,10 @@ function applyExpansion(expansion) {
         setStatus(`${expansion.snippet.trigger.toString()} 已展开`);
     }
     scheduleRender();
+}
+/** Snippets with the `A` option (or an action) expand without pressing Tab. */
+function isAutoSnippet(snippet) {
+    return Boolean(snippet.action) || (snippet.options ?? "").includes("A");
 }
 function adjustTabstops(editStart, removed, inserted) {
     if (!tabstops.length)
@@ -110,8 +114,39 @@ input.addEventListener("input", () => {
     }
     adjustTabstops(prefix, lastValue.length - prefix - suffix, value.length - prefix - suffix);
     lastValue = value;
+    autoExpand();
     scheduleRender();
 });
+/**
+ * LaTeX Suite style "type and it becomes math" behaviour:
+ *  - typing a space after a snippet trigger expands it (the space is eaten);
+ *  - triggers that end in punctuation (`//`, `_`, `->`, ...) expand as soon as
+ *    that character is typed.
+ */
+function autoExpand() {
+    const value = input.value;
+    const caret = input.selectionStart ?? value.length;
+    if (caret === 0)
+        return;
+    const last = value[caret - 1];
+    if (last === " ") {
+        const before = value.slice(0, caret - 1);
+        const expansion = expandAtCaret(before, before.length, snippets);
+        if (expansion && isAutoSnippet(expansion.snippet)) {
+            applyExpansion(expansion, value.slice(caret));
+            return;
+        }
+    }
+    if (/^[^A-Za-z0-9\s]$/.test(last)) {
+        const expansion = expandAtCaret(value, caret, snippets);
+        if (expansion && isAutoSnippet(expansion.snippet)) {
+            const trigger = expansion.snippet.trigger;
+            if (typeof trigger === "string" && trigger.endsWith(last)) {
+                applyExpansion(expansion, value.slice(caret));
+            }
+        }
+    }
+}
 input.addEventListener("keydown", (event) => {
     const key = event.key;
     const caret = input.selectionStart ?? input.value.length;
@@ -141,6 +176,12 @@ input.addEventListener("keydown", (event) => {
     }
     if (key === "Enter") {
         event.preventDefault();
+        // "dm" / "mk" on their own switch mode instead of inserting the letters.
+        const whole = expandAtCaret(input.value, input.value.length, snippets);
+        if (whole && whole.action && whole.text === "") {
+            applyExpansion(whole);
+            return;
+        }
         void insertEquation(event.ctrlKey || event.metaKey ? "display" : mode);
         return;
     }
@@ -204,6 +245,7 @@ async function insertEquation(target) {
         tabIndex = -1;
         setStatus(target === "display" ? "已插入行间公式" : "已插入行内公式");
         scheduleRender();
+        input.focus();
     }
     catch (error) {
         console.error(error);
@@ -235,12 +277,12 @@ async function convertSelection() {
     }
 }
 // ---------------------------------------------------------------- bootstrap
-setStatus(`${snippets.length} 条 LaTeX Suite 片段已载入`);
+setStatus(`${snippets.length} 条片段已载入（空格 / Tab 展开）`);
 if (typeof Office !== "undefined") {
     Office.onReady((info) => {
         if (info && info.host === Office.HostType.Word) {
             officeReady = true;
-            setStatus(`${snippets.length} 条 LaTeX Suite 片段已载入`);
+            setStatus(`${snippets.length} 条片段已载入（空格 / Tab 展开）`);
         }
         else {
             setStatus("浏览器预览模式：插入功能需在 Word 中运行");

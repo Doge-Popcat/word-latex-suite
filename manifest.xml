@@ -5,7 +5,7 @@
   xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
   xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
   xsi:type="TaskPaneApp">
-  <Id>9f6af4ca-a373-4c8a-b351-e152f7732055</Id>
+  <Id>6f342b11-7381-4322-91db-e69d3fd8e6d2</Id>
   <Version>0.1.0</Version>
   <ProviderName>Doge-Popcat</ProviderName>
   <DefaultLocale>zh-CN</DefaultLocale>
@@ -21,7 +21,7 @@
     <Host Name="Document" />
   </Hosts>
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://localhost:3000/src/taskpane/index.html?v=17" />
+    <SourceLocation DefaultValue="https://localhost:3000/src/taskpane/index.html?v=19" />
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
@@ -73,7 +73,7 @@
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Commands.Url" DefaultValue="https://localhost:3000/src/commands/commands.html" />
-        <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/src/taskpane/index.html?v=17" />
+        <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/src/taskpane/index.html?v=19" />
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://github.com/Doge-Popcat/word-latex-suite" />
       </bt:Urls>
       <bt:ShortStrings>
