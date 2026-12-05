@@ -11,17 +11,17 @@
   <DefaultLocale>zh-CN</DefaultLocale>
   <DisplayName DefaultValue="Word LaTeX Suite" />
   <Description DefaultValue="LaTeX Suite 风格的公式简写输入：dm/mk、//、sq、int、sum、矩阵等，一键插入原生 Word 公式。" />
-  <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png" />
-  <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-80.png" />
+  <IconUrl DefaultValue="http://localhost:3000/assets/icon-32.png" />
+  <HighResolutionIconUrl DefaultValue="http://localhost:3000/assets/icon-80.png" />
   <SupportUrl DefaultValue="https://github.com/Doge-Popcat/word-latex-suite" />
   <AppDomains>
-    <AppDomain>https://localhost:3000</AppDomain>
+    <AppDomain>http://localhost:3000</AppDomain>
   </AppDomains>
   <Hosts>
     <Host Name="Document" />
   </Hosts>
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://localhost:3000/src/taskpane/index.html" />
+    <SourceLocation DefaultValue="http://localhost:3000/src/taskpane/index.html" />
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
@@ -67,13 +67,13 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Icon.16" DefaultValue="https://localhost:3000/assets/icon-16.png" />
-        <bt:Image id="Icon.32" DefaultValue="https://localhost:3000/assets/icon-32.png" />
-        <bt:Image id="Icon.80" DefaultValue="https://localhost:3000/assets/icon-80.png" />
+        <bt:Image id="Icon.16" DefaultValue="http://localhost:3000/assets/icon-16.png" />
+        <bt:Image id="Icon.32" DefaultValue="http://localhost:3000/assets/icon-32.png" />
+        <bt:Image id="Icon.80" DefaultValue="http://localhost:3000/assets/icon-80.png" />
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Commands.Url" DefaultValue="https://localhost:3000/src/commands/commands.html" />
-        <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/src/taskpane/index.html" />
+        <bt:Url id="Commands.Url" DefaultValue="http://localhost:3000/src/commands/commands.html" />
+        <bt:Url id="Taskpane.Url" DefaultValue="http://localhost:3000/src/taskpane/index.html" />
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://github.com/Doge-Popcat/word-latex-suite" />
       </bt:Urls>
       <bt:ShortStrings>

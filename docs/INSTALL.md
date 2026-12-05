@@ -44,14 +44,13 @@ npm start
 
 ### HTTPS 说明
 
-Office 加载项在桌面端通常要求 `https://localhost`。如果 Word 拒绝加载：
+开发期 manifest 指向 `http://localhost:3000`（Word 桌面端对 localhost 放行）。正式分发时建议改用 HTTPS：
 
 ```bash
 npx office-addin-dev-certs install
 ```
 
-然后用生成的证书起一个 HTTPS 静态服务器（例如 `npx http-server dist -S -p 3000`），
-并把 `manifest.xml` 中三处 `http://localhost:3000` 改为 `https://localhost:3000`。
+然后用证书起 HTTPS 静态服务（例如 `npx http-server dist -S -p 3000`），并把 `manifest.xml` 中的 URL 改为 `https://localhost:3000`。
 
 ## 侧加载（Mac）
 

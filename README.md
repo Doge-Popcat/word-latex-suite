@@ -51,9 +51,9 @@ npm start         # 本地静态服务器 http://localhost:3000
 3. 重启 Word，*插入 → 我的加载项 → 共享文件夹 → Word LaTeX Suite*；
 4. 或者用 `npx office-addin-debugging start manifest.xml`（需要安装 `office-addin-debugging`）。
 
-> Office 加载项要求 `https://localhost`。如 Word 拒绝 `http://localhost:3000`，用
-> `npx office-addin-dev-certs install` 生成受信任证书，把 `tools/serve.mjs` 换成 HTTPS 服务，
-> 并同步修改 `manifest.xml` 里的三处 URL。
+> 开发期 manifest 使用 `http://localhost:3000`（Word 对 localhost 放行）。正式分发时应改为 HTTPS：
+> 用 `npx office-addin-dev-certs install` 生成受信任证书，把 `tools/serve.mjs` 换成 HTTPS 服务，
+> 并同步修改 `manifest.xml` 里的 URL。
 
 ## 使用
 
