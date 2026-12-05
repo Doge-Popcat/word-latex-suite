@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -45,11 +45,11 @@ namespace WordLatexVsto
 
                 host = new WebViewHost { Dock = DockStyle.Fill };
                 host.Message += OnHostMessage;
-                pane = this.CustomTaskPanes.Add(host, "LaTeX 公式输入");
+                pane = this.CustomTaskPanes.Add(host, "LaTeX 鍏紡杈撳叆");
                 pane.Width = 480;
                 pane.Visible = false;
                 // Plain HTTP avoids the self-signed certificate in the embedded browser.
-                host.Initialize("http://localhost:3001/src/taskpane/index.html?host=webview2");
+                host.Initialize("http://localhost:3001/src/taskpane/index.html?host=webview2&v=34");
                 pane.VisibleChanged += delegate
                 {
                     if (pane.Visible) host.UpdateBounds();
@@ -218,10 +218,24 @@ namespace WordLatexVsto
         {
             Word.Document document = Application.ActiveDocument;
             Word.UndoRecord undo = Application.UndoRecord;
-            undo.StartCustomRecord("Word LaTeX 公式");
+            undo.StartCustomRecord("Word LaTeX 鍏紡");
             try
             {
-                if (!string.IsNullOrEmpty(docxBase64))
+                if (!display && !string.IsNullOrWhiteSpace(linear))
+                {
+                    // Inline: type the linear form at the caret, convert it to an
+                    // equation and leave the caret after the trailing space.
+                    Word.Range inline = document.Range(position, position);
+                    inline.Text = linear + " ";
+                    Word.Range equation = document.Range(position, position + linear.Length);
+                    document.OMaths.Add(equation);
+                    Word.OMath math = document.OMaths[document.OMaths.Count];
+                    math.BuildUp();
+                    math.Type = Word.WdOMathType.wdOMathInline;
+                    Word.Range inlineParagraph = math.Range.Paragraphs[1].Range;
+                    Application.Selection.SetRange(inlineParagraph.End, inlineParagraph.End);
+                }
+                else if (!string.IsNullOrEmpty(docxBase64))
                 {
                     string dir = Path.Combine(Path.GetTempPath(), "WordLatexVsto");
                     Directory.CreateDirectory(dir);
@@ -237,8 +251,23 @@ namespace WordLatexVsto
                     {
                         Word.OMath math = document.OMaths[document.OMaths.Count];
                         math.Type = display ? Word.WdOMathType.wdOMathDisplay : Word.WdOMathType.wdOMathInline;
-                        Word.Range paragraph = math.Range.Paragraphs[1].Range;
-                        Application.Selection.SetRange(paragraph.End, paragraph.End);
+
+                        if (display)
+                        {
+                            Word.Range paragraph = math.Range.Paragraphs[1].Range;
+                            Application.Selection.SetRange(paragraph.End, paragraph.End);
+                        }
+                        else
+                        {
+                            // InsertFile is block-level: drop the paragraph mark
+                            // before the equation so it joins the current line.
+                            Word.Range equationParagraph = math.Range.Paragraphs[1].Range;
+                            if (equationParagraph.Start > 0)
+                            {
+                                document.Range(equationParagraph.Start - 1, equationParagraph.Start).Delete();
+                            }
+                            Application.Selection.SetRange(math.Range.End, math.Range.End);
+                        }
                     }
                 }
                 else if (!string.IsNullOrWhiteSpace(linear))
@@ -271,3 +300,4 @@ namespace WordLatexVsto
         }
     }
 }
+

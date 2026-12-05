@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa7b1yh";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa7b1yh";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa7b1yh";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa7b1yh";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa7rifv";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa7rifv";
+import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa7rifv";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa7rifv";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
 const BUILD = "b32";
 const input = document.getElementById("input");
@@ -101,10 +101,32 @@ function applyExpansion(expansion, suffix = "") {
     scheduleRender();
 }
 /** Snippets with the `A` option (or an action) expand without pressing Tab. */
+/**
+ * 默认立即展开；只把会与普通单词冲突的触发词排除在外。
+ * 修改方式：
+ *   1. 直接改下面的数组，然后重新构建；或
+ *   2. 在面板控制台执行
+ *      localStorage.setItem("ls-instant-exceptions", JSON.stringify(["par"]))
+ *      再刷新面板。
+ */
+const INSTANT_EXCEPTIONS = new Set((() => {
+    try {
+        const stored = localStorage.getItem("ls-instant-exceptions");
+        if (stored)
+            return JSON.parse(stored);
+    }
+    catch {
+        /* ignore */
+    }
+    return ["par", "paab"];
+})());
 function isAutoSnippet(snippet) {
-    // Fragments without `A` (par, paab, ...) stay Tab-only so they do not fire
-    // while typing words such as "para".
-    return Boolean(snippet.action) || (snippet.options ?? "").includes("A");
+    if (snippet.action)
+        return true;
+    const trigger = typeof snippet.trigger === "string" ? snippet.trigger : "";
+    if (INSTANT_EXCEPTIONS.has(trigger))
+        return false;
+    return true;
 }
 function adjustTabstops(editStart, removed, inserted) {
     if (!tabstops.length)

@@ -115,10 +115,31 @@ function applyExpansion(expansion: ReturnType<typeof expandAtCaret>, suffix = ""
 }
 
 /** Snippets with the `A` option (or an action) expand without pressing Tab. */
-function isAutoSnippet(snippet: { options?: string; action?: string }): boolean {
-  // Fragments without `A` (par, paab, ...) stay Tab-only so they do not fire
-  // while typing words such as "para".
-  return Boolean(snippet.action) || (snippet.options ?? "").includes("A");
+/**
+ * 默认立即展开；只把会与普通单词冲突的触发词排除在外。
+ * 修改方式：
+ *   1. 直接改下面的数组，然后重新构建；或
+ *   2. 在面板控制台执行
+ *      localStorage.setItem("ls-instant-exceptions", JSON.stringify(["par"]))
+ *      再刷新面板。
+ */
+const INSTANT_EXCEPTIONS = new Set<string>(
+  (() => {
+    try {
+      const stored = localStorage.getItem("ls-instant-exceptions");
+      if (stored) return JSON.parse(stored) as string[];
+    } catch {
+      /* ignore */
+    }
+    return ["par", "paab"];
+  })(),
+);
+
+function isAutoSnippet(snippet: { trigger?: string | RegExp; options?: string; action?: string }): boolean {
+  if (snippet.action) return true;
+  const trigger = typeof snippet.trigger === "string" ? snippet.trigger : "";
+  if (INSTANT_EXCEPTIONS.has(trigger)) return false;
+  return true;
 }
 
 function adjustTabstops(editStart: number, removed: number, inserted: number): void {
