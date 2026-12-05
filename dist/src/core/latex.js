@@ -1,6 +1,22 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxa9wx39";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxa9wx39";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxaabqnf";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxaabqnf";
 const STOP = Symbol("stop");
+/** Arrows that mhchem emits (not all are in SYMBOLS). */
+const RELATION_ARROWS = {
+    longrightleftharpoons: "⇌",
+    rightleftharpoons: "⇌",
+    leftrightharpoons: "⇋",
+    longleftarrow: "⟵",
+    longrightarrow: "⟶",
+    longleftrightarrow: "⟷",
+    rightleftarrows: "⇄",
+    leftrightarrows: "⇆",
+    rightrightarrows: "⇉",
+    leftleftarrows: "⇇",
+    uparrow: "↑",
+    downarrow: "↓",
+    mapsto: "↦",
+};
 // ---------------------------------------------------------------- mhchem
 let mhchemParser = null;
 /** Load the vendored mhchem parser (browser/Node ESM). Safe to call twice. */
@@ -220,6 +236,9 @@ class Parser {
             case "operatorname*": {
                 return { type: "group", body: applyStyle(this.parseArg(), "upright") };
             }
+            case "mathrel": {
+                return { type: "group", body: this.parseArg() };
+            }
             case "mathbf":
             case "bm":
             case "boldsymbol": {
@@ -352,6 +371,9 @@ class Parser {
         }
         if (SYMBOLS[name] !== undefined) {
             return { type: "run", text: SYMBOLS[name] };
+        }
+        if (RELATION_ARROWS[name] !== undefined) {
+            return { type: "run", text: RELATION_ARROWS[name] };
         }
         // Unknown macro: keep it visible so the author notices the typo.
         return { type: "run", text: "\\" + name, style: "upright" };
@@ -738,12 +760,15 @@ function mergeTextRuns(nodes) {
     return out;
 }
 function linearWrap(value) {
-    return value.length <= 1 ? value : "(" + value + ")";
+    return "{" + value + "}";
 }
 function linearText(text) {
-    if (!/[A-Za-z\s]/.test(text))
-        return text;
-    return '"' + text.replace(/"/g, "") + '"';
+    const trimmed = text.replace(/\s+/g, " ").trim();
+    if (!trimmed)
+        return "";
+    if (!/[A-Za-z]/.test(trimmed))
+        return trimmed;
+    return '"' + trimmed.replace(/"/g, "") + '"';
 }
 function linearNode(node) {
     switch (node.type) {

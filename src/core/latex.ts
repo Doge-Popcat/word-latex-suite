@@ -4,6 +4,23 @@ import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js";
 
 const STOP = Symbol("stop");
 
+/** Arrows that mhchem emits (not all are in SYMBOLS). */
+const RELATION_ARROWS: Record<string, string> = {
+  longrightleftharpoons: "⇌",
+  rightleftharpoons: "⇌",
+  leftrightharpoons: "⇋",
+  longleftarrow: "⟵",
+  longrightarrow: "⟶",
+  longleftrightarrow: "⟷",
+  rightleftarrows: "⇄",
+  leftrightarrows: "⇆",
+  rightrightarrows: "⇉",
+  leftleftarrows: "⇇",
+  uparrow: "↑",
+  downarrow: "↓",
+  mapsto: "↦",
+};
+
 // ---------------------------------------------------------------- mhchem
 
 let mhchemParser: any = null;
@@ -215,6 +232,9 @@ class Parser {
       case "operatorname*": {
         return { type: "group", body: applyStyle(this.parseArg(), "upright") };
       }
+      case "mathrel": {
+        return { type: "group", body: this.parseArg() };
+      }
       case "mathbf":
       case "bm":
       case "boldsymbol": {
@@ -346,6 +366,10 @@ class Parser {
 
     if (SYMBOLS[name] !== undefined) {
       return { type: "run", text: SYMBOLS[name] };
+    }
+
+    if (RELATION_ARROWS[name] !== undefined) {
+      return { type: "run", text: RELATION_ARROWS[name] };
     }
 
     // Unknown macro: keep it visible so the author notices the typo.
@@ -738,12 +762,14 @@ function mergeTextRuns(nodes: MathNode[]): MathNode[] {
 }
 
 function linearWrap(value: string): string {
-  return value.length <= 1 ? value : "(" + value + ")";
+  return "{" + value + "}";
 }
 
 function linearText(text: string): string {
-  if (!/[A-Za-z\s]/.test(text)) return text;
-  return '"' + text.replace(/"/g, "") + '"';
+  const trimmed = text.replace(/\s+/g, " ").trim();
+  if (!trimmed) return "";
+  if (!/[A-Za-z]/.test(trimmed)) return trimmed;
+  return '"' + trimmed.replace(/"/g, "") + '"';
 }
 
 function linearNode(node: MathNode): string {
