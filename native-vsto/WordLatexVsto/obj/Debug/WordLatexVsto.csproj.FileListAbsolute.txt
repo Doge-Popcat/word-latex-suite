@@ -1,0 +1,13 @@
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\obj\Debug\WordLatexVsto.csproj.AssemblyReference.cache
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\obj\Debug\Interop.Microsoft.Office.Core.dll
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\obj\Debug\Interop.Microsoft.Office.Interop.Word.dll
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\obj\Debug\WordLatexVsto.csproj.ResolveComReference.cache
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\obj\Debug\WordLatexVsto.csproj.CoreCompileInputs.cache
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\bin\Debug\WordLatexVsto.dll
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\bin\Debug\WordLatexVsto.pdb
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\bin\Debug\Microsoft.Office.Tools.Common.v4.0.Utilities.dll
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\obj\Debug\WordLate.2B38720E.Up2Date
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\obj\Debug\WordLatexVsto.dll
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\obj\Debug\WordLatexVsto.pdb
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\bin\Debug\WordLatexVsto.dll.manifest
+D:\Answer\Programming\word-latex-suite\native-vsto\WordLatexVsto\bin\Debug\WordLatexVsto.vsto
