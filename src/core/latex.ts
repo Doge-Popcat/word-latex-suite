@@ -2,6 +2,12 @@ import type { MathNode, MathStyle } from "./ast.js";
 import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js";
 import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js";
 
+function isEmptyNode(node: MathNode): boolean {
+  if (node.type === "run") return node.text === "";
+  if (node.type === "group") return node.body.length === 0;
+  return false;
+}
+
 const STOP = Symbol("stop");
 
 /** Arrows that mhchem emits (not all are in SYMBOLS). */
@@ -181,6 +187,12 @@ class Parser {
 
   private attachScript(nodes: MathNode[], kind: "^" | "_", arg: MathNode[]): void {
     let base = nodes.pop();
+    // mhchem emits "\mathrm{H}{}_{2}": the "_" attaches to the empty group, so
+    // move it onto the preceding run instead.
+    if (base && isEmptyNode(base)) {
+      const previous = nodes.pop();
+      if (previous) base = previous;
+    }
     if (base && base.type === "run" && base.text.length > 1) {
       const last = base.text.slice(-1);
       base.text = base.text.slice(0, -1);
@@ -793,8 +805,46 @@ export function toUnicodeMath(nodes: MathNode[]): string {
     const node = merged[i];
     out += linearNode(node);
     const next = merged[i + 1];
-    // Word otherwise swallows the following text run into the subscript.
-    if (node.type === "script" && next && linearNode(next).startsWith('"')) out += " ";
+    // Word otherwise swallows the following text run into the subscript; not
+    // needed for chemistry scripts, which are already plain Unicode glyphs.
+    if (node.type === "script" && !isChemNode(node) && next && linearNode(next).startsWith('"')) out += " ";
+  }
+  return out.replace(/""/g, "");
+}
+
+const SUB_DIGITS = "₀₁₂₃₄₅₆₇₈₉";
+const SUP_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+
+function toUnicodeScript(text: string, digits: string, plus: string, minus: string): string {
+  let out = "";
+  for (const ch of text) {
+    if (ch >= "0" && ch <= "9") out += digits[ch.charCodeAt(0) - 48];
+    else if (ch === "+") out += plus;
+    else if (ch === "-") out += minus;
+    else out += ch;
+  }
+  return out;
+}
+
+function isChemNode(node: MathNode): boolean {
+  switch (node.type) {
+    case "run":
+      return node.chem === true;
+    case "group":
+      return node.body.some(isChemNode);
+    case "script":
+      return node.base.some(isChemNode) || (node.sub ?? []).some(isChemNode) || (node.sup ?? []).some(isChemNode);
+    default:
+      return false;
+  }
+}
+
+function plainText(nodes: MathNode[]): string {
+  let out = "";
+  for (const node of nodes) {
+    if (node.type === "run") out += node.text;
+    else if (node.type === "group") out += plainText(node.body);
+    else if (node.type === "script") out += plainText(node.base);
   }
   return out;
 }
@@ -839,6 +889,15 @@ function linearNode(node: MathNode): string {
     case "rad":
       return "√(" + toUnicodeMath(node.body) + ")";
     case "script": {
+      if (isChemNode(node)) {
+        // Chemistry: use Unicode sub/superscript glyphs as plain text so Word
+        // never shows the grouping braces.
+        const base = plainText(node.base);
+        const sub = node.sub ? toUnicodeScript(plainText(node.sub), SUB_DIGITS, "₊", "₋") : "";
+        const sup = node.sup ? toUnicodeScript(plainText(node.sup), SUP_DIGITS, "⁺", "⁻") : "";
+        const combined = base + sub + sup;
+        return /[A-Za-z]/.test(combined) ? '"' + combined + '"' : combined;
+      }
       const base = toUnicodeMath(node.base);
       const sub = node.sub && node.sub.length ? "_" + linearWrap(toUnicodeMath(node.sub)) : "";
       const sup = node.sup && node.sup.length ? "^" + linearWrap(toUnicodeMath(node.sup)) : "";
