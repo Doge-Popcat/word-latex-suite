@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxa9jj88";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxa9jj88";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxa9p8ny";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxa9p8ny";
 const STOP = Symbol("stop");
 /** Parse a LaTeX fragment into an AST. */
 export function parseLatex(src) {
@@ -130,6 +130,12 @@ class Parser {
             case "textnormal": {
                 const raw = this.readRawGroup();
                 return { type: "run", text: raw.replace(/\\ /g, " ").replace(/\\\\/g, " "), style: "text" };
+            }
+            case "pu":
+            case "ce": {
+                // mhchem-style chemistry: keep the content as upright text.
+                const raw = this.readRawGroup();
+                return { type: "run", text: raw.replace(/\\ /g, " "), style: "text", chem: true };
             }
             case "mathrm":
             case "operatorname":
@@ -505,8 +511,12 @@ function applyStyle(nodes, style) {
     });
 }
 // ---------------------------------------------------------------- OMML output
-const RUN_PROPS = `<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr>`;
-function runXml(text, style) {
+let chemistryFont = "Cambria Math";
+/** Font used for mhchem-style \pu{} / \ce{} text. */
+export function setChemistryFont(font) {
+    chemistryFont = font && font.trim() ? font.trim() : "Cambria Math";
+}
+function runXml(text, style, chem) {
     if (!text)
         return "";
     let rpr = "";
@@ -532,7 +542,9 @@ function runXml(text, style) {
         default:
             break;
     }
-    return `<m:r>${rpr}${RUN_PROPS}<m:t xml:space="preserve">${escapeXml(text)}</m:t></m:r>`;
+    const font = escapeXml(chem ? chemistryFont : "Cambria Math");
+    const fonts = `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>`;
+    return `<m:r>${rpr}${fonts}<m:t xml:space="preserve">${escapeXml(text)}</m:t></m:r>`;
 }
 /** Serialize AST nodes to OMML (contents of m:oMath). */
 export function toOmml(nodes) {
@@ -541,7 +553,7 @@ export function toOmml(nodes) {
 function emit(node) {
     switch (node.type) {
         case "run":
-            return runXml(node.text, node.style);
+            return runXml(node.text, node.style, node.chem);
         case "group":
             return toOmml(node.body);
         case "frac":
@@ -676,7 +688,7 @@ function styledPreview(text, style) {
 function htmlNode(node) {
     switch (node.type) {
         case "run":
-            return `<span class="mr ${node.style ?? ""}">${htmlText(styledPreview(node.text, node.style))}</span>`;
+            return `<span class="mr ${node.style ?? ""} ${node.chem ? "chem" : ""}"${node.chem ? ` style="font-family: ${htmlText(chemistryFont)}"` : ""}>${htmlText(styledPreview(node.text, node.style))}</span>`;
         case "group":
             return toHtml(node.body);
         case "frac":

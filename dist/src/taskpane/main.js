@@ -1,7 +1,8 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa9jj88";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa9jj88";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa9jj88";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa9jj88";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa9p8ny";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa9p8ny";
+import { parseLatex, setChemistryFont, toHtml, toWordFragment } from "../core/latex.js?v=mxa9p8ny";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa9p8ny";
+setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
 const BUILD = "b32";
 const input = document.getElementById("input");
@@ -135,6 +136,27 @@ function isAutoSnippet(snippet) {
         return false;
     return true;
 }
+/** True while the caret is inside \ce{...} or \pu{...} (mhchem keeps raw text). */
+function insideChem(value, caret) {
+    const before = value.slice(0, caret);
+    for (const command of ["\\ce{", "\\pu{"]) {
+        const at = before.lastIndexOf(command);
+        if (at < 0)
+            continue;
+        let depth = 1;
+        for (let i = at + command.length; i < before.length; i++) {
+            if (before[i] === "{")
+                depth++;
+            else if (before[i] === "}")
+                depth--;
+            if (depth === 0)
+                break;
+        }
+        if (depth > 0)
+            return true;
+    }
+    return false;
+}
 function adjustTabstops(editStart, removed, inserted) {
     if (!tabstops.length)
         return;
@@ -194,6 +216,8 @@ function tryInstantExpand() {
     const value = input.value;
     const caret = input.selectionStart ?? value.length;
     if (caret === 0)
+        return false;
+    if (insideChem(value, caret))
         return false;
     if (value[caret - 1] === "/" && tryFractionSugar())
         return true;
@@ -267,6 +291,8 @@ function autoExpand() {
     const value = input.value;
     const caret = input.selectionStart ?? value.length;
     if (caret === 0)
+        return;
+    if (insideChem(value, caret))
         return;
     const last = value[caret - 1];
     if (last === "/" && tryFractionSugar())
@@ -512,6 +538,10 @@ if (hostBridge) {
         if (!data || data.type !== "open")
             return;
         setMode(data.mode === "display" ? "display" : "inline");
+        if (data.chemFont) {
+            setChemistryFont(String(data.chemFont));
+            localStorage.setItem("ls-chemistry-font", String(data.chemFont));
+        }
         input.value = "";
         lastValue = "";
         tabstops = [];

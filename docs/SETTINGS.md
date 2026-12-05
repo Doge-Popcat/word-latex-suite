@@ -48,3 +48,29 @@ const INSTANT_EXCEPTIONS = new Set<string>(["par", "paab"]);
 ## 4. 输入法（IME）注意
 
 `dm` / `mk` 以及简写都是 ASCII。如果 Word 当前是中文输入法，按键会先进入拼音候选，触发词不会生效。输入公式前请切到**英文输入状态**（Shift 或 Ctrl+Space）。后续可以在打开面板时自动切换到英文输入法。
+
+## 5. 化学式字体（pu / cee）
+
+\pu{...} 与 \ce{...} 按正文字体排版，字体可配置：
+
+- C# 侧（影响面板与行内插入）：%APPDATA%\WordLatexVsto\config.json
+
+  `json
+  {
+    "displayTrigger": "dm",
+    "inlineTrigger": "mk",
+    "chemistryFont": "Cambria Math"
+  }
+  `
+
+  默认 Cambria Math；改成 Times New Roman、Arial 等即可。
+
+- 面板侧会从 Word 收到同一个字体名（打开输入框时），并记到
+  localStorage["ls-chemistry-font"]；也可以在面板控制台单独设置：
+
+  `js
+  localStorage.setItem("ls-chemistry-font", "Times New Roman");
+  `
+
+\ce{H2O} / \pu{1.0e-3} 的内容按原样保留（不再触发上下标等简写），
+行间公式通过 OMML 的 w:rFonts 指定字体，行内公式在插入后设置公式范围字体。

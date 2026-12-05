@@ -124,6 +124,12 @@ class Parser {
         const raw = this.readRawGroup();
         return { type: "run", text: raw.replace(/\\ /g, " ").replace(/\\\\/g, " "), style: "text" };
       }
+      case "pu":
+      case "ce": {
+        // mhchem-style chemistry: keep the content as upright text.
+        const raw = this.readRawGroup();
+        return { type: "run", text: raw.replace(/\\ /g, " "), style: "text", chem: true };
+      }
       case "mathrm":
       case "operatorname":
       case "operatorname*": {
@@ -486,9 +492,14 @@ function applyStyle(nodes: MathNode[], style: MathStyle): MathNode[] {
 
 // ---------------------------------------------------------------- OMML output
 
-const RUN_PROPS = `<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr>`;
+let chemistryFont = "Cambria Math";
 
-function runXml(text: string, style?: MathStyle): string {
+/** Font used for mhchem-style \pu{} / \ce{} text. */
+export function setChemistryFont(font: string): void {
+  chemistryFont = font && font.trim() ? font.trim() : "Cambria Math";
+}
+
+function runXml(text: string, style?: MathStyle, chem?: boolean): string {
   if (!text) return "";
   let rpr = "";
   switch (style) {
@@ -513,7 +524,9 @@ function runXml(text: string, style?: MathStyle): string {
     default:
       break;
   }
-  return `<m:r>${rpr}${RUN_PROPS}<m:t xml:space="preserve">${escapeXml(text)}</m:t></m:r>`;
+  const font = escapeXml(chem ? chemistryFont : "Cambria Math");
+  const fonts = `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>`;
+  return `<m:r>${rpr}${fonts}<m:t xml:space="preserve">${escapeXml(text)}</m:t></m:r>`;
 }
 
 /** Serialize AST nodes to OMML (contents of m:oMath). */
@@ -524,7 +537,7 @@ export function toOmml(nodes: MathNode[]): string {
 function emit(node: MathNode): string {
   switch (node.type) {
     case "run":
-      return runXml(node.text, node.style);
+      return runXml(node.text, node.style, node.chem);
     case "group":
       return toOmml(node.body);
     case "frac":
@@ -664,7 +677,9 @@ function styledPreview(text: string, style?: MathStyle): string {
 function htmlNode(node: MathNode): string {
   switch (node.type) {
     case "run":
-      return `<span class="mr ${node.style ?? ""}">${htmlText(styledPreview(node.text, node.style))}</span>`;
+      return `<span class="mr ${node.style ?? ""} ${node.chem ? "chem" : ""}"${
+        node.chem ? ` style="font-family: ${htmlText(chemistryFont)}"` : ""
+      }>${htmlText(styledPreview(node.text, node.style))}</span>`;
     case "group":
       return toHtml(node.body);
     case "frac":

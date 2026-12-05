@@ -25,6 +25,7 @@ namespace WordLatexVsto
 
         private string displayTrigger = "dm";
         private string inlineTrigger = "mk";
+        private string chemistryFont = "Cambria Math";
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -106,6 +107,7 @@ namespace WordLatexVsto
                 var json = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(path));
                 if (json.ContainsKey("displayTrigger")) displayTrigger = Convert.ToString(json["displayTrigger"]);
                 if (json.ContainsKey("inlineTrigger")) inlineTrigger = Convert.ToString(json["inlineTrigger"]);
+                if (json.ContainsKey("chemistryFont")) chemistryFont = Convert.ToString(json["chemistryFont"]);
             }
             catch (Exception ex)
             {
@@ -186,7 +188,8 @@ namespace WordLatexVsto
                 pendingValid = true;
 
                 pane.Visible = true;
-                string openJson = "{\"type\":\"open\",\"mode\":\"" + (display ? "display" : "inline") + "\"}";
+                string openJson = "{\"type\":\"open\",\"mode\":\"" + (display ? "display" : "inline") +
+                    "\",\"chemFont\":\"" + chemistryFont.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"}";
                 if (paneReady)
                 {
                     host.Post(openJson);
@@ -276,6 +279,10 @@ namespace WordLatexVsto
                     Word.OMath math = document.OMaths[document.OMaths.Count];
                     math.BuildUp();
                     math.Type = Word.WdOMathType.wdOMathInline;
+                    if (linear.IndexOf('"') >= 0)
+                    {
+                        math.Range.Font.Name = chemistryFont;
+                    }
                     Word.Range inlineParagraph = math.Range.Paragraphs[1].Range;
                     Application.Selection.SetRange(inlineParagraph.End, inlineParagraph.End);
                 }

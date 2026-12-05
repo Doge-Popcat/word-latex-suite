@@ -1,4 +1,4 @@
-﻿/** LaTeX AST used by the parser, the OMML writer and the HTML preview. */
+/** LaTeX AST used by the parser, the OMML writer and the HTML preview. */
 
 export type MathStyle =
   | "text"
@@ -9,7 +9,7 @@ export type MathStyle =
   | "fraktur";
 
 export type MathNode =
-  | { type: "run"; text: string; style?: MathStyle }
+  | { type: "run"; text: string; style?: MathStyle; chem?: boolean }
   | { type: "group"; body: MathNode[] }
   | { type: "frac"; num: MathNode[]; den: MathNode[] }
   | { type: "rad"; deg?: MathNode[]; body: MathNode[] }

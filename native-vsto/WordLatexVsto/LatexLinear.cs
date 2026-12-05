@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -105,6 +105,36 @@ namespace WordLatexVsto
             return sb.ToString();
         }
 
+        private static string ReadRawGroup(string s, ref int i)
+        {
+            while (i < s.Length && s[i] == ' ') i++;
+            if (i >= s.Length) return "";
+            if (s[i] != '{')
+            {
+                char single = s[i];
+                i++;
+                return single.ToString();
+            }
+            int depth = 0;
+            int start = i + 1;
+            while (i < s.Length)
+            {
+                if (s[i] == '{') depth++;
+                else if (s[i] == '}')
+                {
+                    depth--;
+                    if (depth == 0)
+                    {
+                        string inner = s.Substring(start, i - start);
+                        i++;
+                        return inner;
+                    }
+                }
+                i++;
+            }
+            return s.Substring(start);
+        }
+
         private static string ReadArgument(string s, ref int i)
         {
             while (i < s.Length && s[i] == ' ') i++;
@@ -164,6 +194,12 @@ namespace WordLatexVsto
             {
                 string a = ReadArgument(s, ref i);
                 return "\"" + a + "\"";
+            }
+            if (name == "pu" || name == "ce")
+            {
+                // mhchem: keep the raw content as upright text.
+                string raw = ReadRawGroup(s, ref i);
+                return "\"" + raw + "\"";
             }
             if (name == "mathbf" || name == "boldsymbol" || name == "bm")
             {

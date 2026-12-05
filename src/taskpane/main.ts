@@ -1,7 +1,9 @@
 import { DEFAULT_SNIPPETS } from "../core/default-snippets.js";
 import { expandAtCaret, nextTabstop, sortSnippets, type Tabstop } from "../core/snippet.js";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js";
+import { parseLatex, setChemistryFont, toHtml, toWordFragment } from "../core/latex.js";
 import { bytesToBase64, equationDocx } from "../core/docx.js";
+
+setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
 const BUILD = "b32";
@@ -149,6 +151,23 @@ function isAutoSnippet(snippet: { trigger?: string | RegExp; options?: string; a
   return true;
 }
 
+/** True while the caret is inside \ce{...} or \pu{...} (mhchem keeps raw text). */
+function insideChem(value: string, caret: number): boolean {
+  const before = value.slice(0, caret);
+  for (const command of ["\\ce{", "\\pu{"]) {
+    const at = before.lastIndexOf(command);
+    if (at < 0) continue;
+    let depth = 1;
+    for (let i = at + command.length; i < before.length; i++) {
+      if (before[i] === "{") depth++;
+      else if (before[i] === "}") depth--;
+      if (depth === 0) break;
+    }
+    if (depth > 0) return true;
+  }
+  return false;
+}
+
 function adjustTabstops(editStart: number, removed: number, inserted: number): void {
   if (!tabstops.length) return;
   const delta = inserted - removed;
@@ -211,6 +230,7 @@ function tryInstantExpand(): boolean {
   const value = input.value;
   const caret = input.selectionStart ?? value.length;
   if (caret === 0) return false;
+  if (insideChem(value, caret)) return false;
   if (value[caret - 1] === "/" && tryFractionSugar()) return true;
 
   const expansion = expandAtCaret(value, caret, snippets);
@@ -287,6 +307,7 @@ function autoExpand(): void {
   const value = input.value;
   const caret = input.selectionStart ?? value.length;
   if (caret === 0) return;
+  if (insideChem(value, caret)) return;
 
   const last = value[caret - 1];
 
@@ -551,6 +572,10 @@ if (hostBridge) {
     const data = event && event.data ? event.data : null;
     if (!data || data.type !== "open") return;
     setMode(data.mode === "display" ? "display" : "inline");
+    if (data.chemFont) {
+      setChemistryFont(String(data.chemFont));
+      localStorage.setItem("ls-chemistry-font", String(data.chemFont));
+    }
     input.value = "";
     lastValue = "";
     tabstops = [];
