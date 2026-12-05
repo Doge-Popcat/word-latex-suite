@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxae5sci";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxae5sci";
-import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxae5sci";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxae5sci";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxae9cfx";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxae9cfx";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxae9cfx";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxae9cfx";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 function triggerToString(trigger) {
@@ -37,6 +37,13 @@ function loadSnippets() {
             priority: Number(item.priority ?? 0),
             action: item.action ? String(item.action) : undefined,
         }));
+        // Migrate saved tables that still contain the old trig regex (it matched
+        // the tail of words such as \dotsin).
+        for (const snippet of list) {
+            if (snippet.trigger instanceof RegExp && snippet.trigger.source.includes("arcsin")) {
+                snippet.trigger = /([^\\A-Za-z])(arcsin|sin|arccos|cos|arctan|tan|csc|sec|cot)/;
+            }
+        }
         return list.length ? list : DEFAULT_SNIPPETS.slice();
     }
     catch {
@@ -307,7 +314,9 @@ function tryInstantExpand() {
     const start = expansion.matchStart;
     // `w`: only expand on a word boundary.
     if ((expansion.snippet.options ?? "").includes("w") && start > 0) {
-        if (/[A-Za-z0-9_]/.test(value[start - 1]))
+        // A preceding LaTeX command (\dots) also counts as a boundary.
+        const before = /\\?[A-Za-z0-9_]+$/.exec(value.slice(0, start));
+        if (before && !before[0].startsWith("\\"))
             return false;
     }
     // Do not expand a match that a longer literal trigger could still extend

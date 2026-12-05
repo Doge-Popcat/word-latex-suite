@@ -1,4 +1,4 @@
-﻿import { DEFAULT_SNIPPETS } from "../core/default-snippets.js";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js";
 import { expandAtCaret, nextTabstop, sortSnippets, type Tabstop } from "../core/snippet.js";
 import {
   loadMhchem,
@@ -47,6 +47,13 @@ function loadSnippets(): SnippetLike[] {
       priority: Number(item.priority ?? 0),
       action: item.action ? String(item.action) : undefined,
     })) as SnippetLike[];
+    // Migrate saved tables that still contain the old trig regex (it matched
+    // the tail of words such as \dotsin).
+    for (const snippet of list) {
+      if (snippet.trigger instanceof RegExp && snippet.trigger.source.includes("arcsin")) {
+        snippet.trigger = /([^\\A-Za-z])(arcsin|sin|arccos|cos|arctan|tan|csc|sec|cot)/;
+      }
+    }
     return list.length ? list : DEFAULT_SNIPPETS.slice();
   } catch {
     return DEFAULT_SNIPPETS.slice();
@@ -332,7 +339,9 @@ function tryInstantExpand(): boolean {
 
   // `w`: only expand on a word boundary.
   if ((expansion.snippet.options ?? "").includes("w") && start > 0) {
-    if (/[A-Za-z0-9_]/.test(value[start - 1])) return false;
+    // A preceding LaTeX command (\dots) also counts as a boundary.
+    const before = /\\?[A-Za-z0-9_]+$/.exec(value.slice(0, start));
+    if (before && !before[0].startsWith("\\")) return false;
   }
 
   // Do not expand a match that a longer literal trigger could still extend
