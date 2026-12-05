@@ -12,10 +12,12 @@ const insertBtn = document.getElementById("insert") as HTMLButtonElement;
 const convertBtn = document.getElementById("convert") as HTMLButtonElement;
 const modeInline = document.getElementById("mode-inline") as HTMLButtonElement;
 const modeDisplay = document.getElementById("mode-display") as HTMLButtonElement;
+const instantEl = document.getElementById("instant") as HTMLInputElement;
 
 type Mode = "inline" | "display";
 
 let mode: Mode = "inline";
+let instant = localStorage.getItem("ls-instant") !== "0";
 let tabstops: Tabstop[] = [];
 let tabIndex = -1;
 let lastValue = "";
@@ -132,9 +134,35 @@ input.addEventListener("input", () => {
   const inserted = value.length - prefix - suffix;
   adjustTabstops(prefix, removed, inserted);
   lastValue = value;
-  if (inserted > 0 && removed === 0) autoExpand();
+  if (inserted > 0 && removed === 0) {
+    if (!tryInstantExpand()) autoExpand();
+  }
   scheduleRender();
 });
+
+/**
+ * Optional "instant" mode: expand as soon as a literal trigger is complete,
+ * without waiting for a space or Tab.
+ */
+function tryInstantExpand(): boolean {
+  if (!instant) return false;
+  const value = input.value;
+  const caret = input.selectionStart ?? value.length;
+  if (caret === 0) return false;
+  if (value[caret - 1] === "/" && tryFractionSugar()) return true;
+
+  const expansion = expandAtCaret(value, caret, snippets);
+  if (!expansion || !isAutoSnippet(expansion.snippet)) return false;
+  const trigger = expansion.snippet.trigger;
+  if (typeof trigger !== "string") return false;
+
+  const start = caret - trigger.length;
+  const prev = start > 0 ? value[start - 1] : "";
+  if (prev && /[A-Za-z0-9]/.test(prev)) return false;
+
+  applyExpansion(expansion, value.slice(caret));
+  return true;
+}
 
 /**
  * `1//2` → `\frac{1}{2}`: when `//` is typed right after a token, take that
@@ -250,6 +278,12 @@ input.addEventListener("keydown", (event) => {
 
 modeInline.addEventListener("click", () => setMode("inline"));
 modeDisplay.addEventListener("click", () => setMode("display"));
+
+instantEl.checked = instant;
+instantEl.addEventListener("change", () => {
+  instant = instantEl.checked;
+  localStorage.setItem("ls-instant", instant ? "1" : "0");
+});
 insertBtn.addEventListener("click", () => void insertEquation(mode));
 convertBtn.addEventListener("click", () => void convertSelection());
 
@@ -286,6 +320,13 @@ async function insertAtSelection(latex: string, display: boolean): Promise<void>
     await Word.run(async (context: any) => {
       const range = context.document.getSelection().insertFileFromBase64(base64, "Replace");
       await context.sync();
+      if (display) {
+        try {
+          range.paragraphs.getFirst().alignment = "Centered";
+        } catch {
+          // Alignment is cosmetic; ignore hosts that do not expose it.
+        }
+      }
       try {
         range.getRange("End").select();
         await context.sync();
@@ -327,7 +368,6 @@ async function insertEquation(target: Mode): Promise<void> {
     tabIndex = -1;
     setStatus(target === "display" ? "已插入行间公式" : "已插入行内公式");
     scheduleRender();
-    input.focus();
   } catch (error) {
     console.error(error);
     setStatus(`插入失败：${errorText(error)}`, true);

@@ -118,6 +118,7 @@ body {
 
 .preview {
   min-height: 64px;
+  max-height: 240px;
   padding: 10px 12px;
   border: 1px dashed var(--border);
   border-radius: 10px;
@@ -125,8 +126,9 @@ body {
   font-family: var(--math);
   font-size: 22px;
   line-height: 1.5;
-  overflow-x: auto;
-  white-space: nowrap;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .preview:empty::before {
@@ -313,6 +315,25 @@ code {
   padding-right: 0.08em;
 }
 
+.mnary .mstack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  margin-right: 0.15em;
+}
+
+.mnary .mstack .mop {
+  font-size: 1.9em;
+  line-height: 1;
+  padding: 0;
+}
+
+.mnary .mstack .msup,
+.mnary .mstack .msub {
+  font-size: 0.55em;
+  line-height: 1.15;
+}
+
 .mnary .mlimits {
   display: inline-flex;
   flex-direction: column-reverse;
@@ -395,4 +416,61 @@ code {
   font-size: 11px;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.instant {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  user-select: none;
+}
+
+.instant input {
+  accent-color: var(--accent);
+}
+
+/* Accent overlays: keep the mark centered above the base. */
+.macc {
+  position: relative;
+  display: inline-block;
+  padding-top: 0.42em;
+}
+
+.macc .maccbody {
+  line-height: 1.15;
+}
+
+.macc .maccmark {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.8em;
+  line-height: 1;
+}
+
+/* Matrices: stretch the delimiters to the row count. */
+.mmatrix {
+  display: inline-flex;
+  align-items: center;
+}
+
+.mmatrix table {
+  border-collapse: collapse;
+  margin: 0 0.2em;
+}
+
+.mmatrix td {
+  padding: 0.14em 0.55em;
+  text-align: center;
+}
+
+.mmatrix .mopen,
+.mmatrix .mclose {
+  font-size: 1.9em;
+  line-height: 1;
+  transform: scaleY(1.55);
+  transform-origin: center;
 }

@@ -635,10 +635,48 @@ export function toHtml(nodes) {
 function htmlText(text) {
     return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
+/** Map ASCII to Unicode math alphanumerics for the preview (mathbb/mathcal). */
+function styledPreview(text, style) {
+    if (!style || (style !== "double-struck" && style !== "script"))
+        return text;
+    const doubleStruck = {
+        C: "ℂ", H: "ℍ", N: "ℕ", P: "ℙ", Q: "ℚ", R: "ℝ", Z: "ℤ",
+    };
+    const script = {
+        B: "ℬ", E: "ℰ", F: "ℱ", H: "ℋ", I: "ℐ", L: "ℒ", M: "ℳ", R: "ℛ",
+    };
+    let out = "";
+    for (const ch of text) {
+        const code = ch.codePointAt(0) ?? 0;
+        if (style === "double-struck") {
+            if (doubleStruck[ch])
+                out += doubleStruck[ch];
+            else if (code >= 65 && code <= 90)
+                out += String.fromCodePoint(0x1d538 + (code - 65));
+            else if (code >= 97 && code <= 122)
+                out += String.fromCodePoint(0x1d552 + (code - 97));
+            else if (code >= 48 && code <= 57)
+                out += String.fromCodePoint(0x1d7d8 + (code - 48));
+            else
+                out += ch;
+        }
+        else {
+            if (script[ch])
+                out += script[ch];
+            else if (code >= 65 && code <= 90)
+                out += String.fromCodePoint(0x1d49c + (code - 65));
+            else if (code >= 97 && code <= 122)
+                out += String.fromCodePoint(0x1d4b6 + (code - 97));
+            else
+                out += ch;
+        }
+    }
+    return out;
+}
 function htmlNode(node) {
     switch (node.type) {
         case "run":
-            return `<span class="mr ${node.style ?? ""}">${htmlText(node.text)}</span>`;
+            return `<span class="mr ${node.style ?? ""}">${htmlText(styledPreview(node.text, node.style))}</span>`;
         case "group":
             return toHtml(node.body);
         case "frac":
@@ -653,9 +691,13 @@ function htmlNode(node) {
             return `<span class="mscript">${toHtml(node.base)}${sup}${sub}</span>`;
         }
         case "nary": {
-            const limits = `<span class="msub">${toHtml(node.sub ?? [])}</span>` +
-                `<span class="msup">${toHtml(node.sup ?? [])}</span>`;
-            return `<span class="mnary"><span class="mop">${htmlText(node.chr)}</span><span class="mlimits ${node.limLoc}">${limits}</span><span class="mbody">${toHtml(node.body)}</span></span>`;
+            const sub = `<span class="msub">${toHtml(node.sub ?? [])}</span>`;
+            const sup = `<span class="msup">${toHtml(node.sup ?? [])}</span>`;
+            const op = `<span class="mop">${htmlText(node.chr)}</span>`;
+            if (node.limLoc === "undOvr") {
+                return `<span class="mnary undOvr"><span class="mstack">${sup}${op}${sub}</span><span class="mbody">${toHtml(node.body)}</span></span>`;
+            }
+            return `<span class="mnary subSup">${op}<span class="mlimits">${sub}${sup}</span><span class="mbody">${toHtml(node.body)}</span></span>`;
         }
         case "delim":
             return `<span class="mdelim"><span class="mopen">${htmlText(node.begin)}</span>${toHtml(node.body)}<span class="mclose">${htmlText(node.end)}</span></span>`;

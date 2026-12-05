@@ -102,6 +102,12 @@ for (const snippet of list) {
     skipped.push(String(snippet.trigger ?? "?"));
     continue;
   }
+  // The upstream `exists` snippet uses a broken escape and corrupts "exists".
+  if (typeof result.replacement === "string" && result.replacement.includes("exists")) continue;
+  // Differential d should be upright/bold like the rest of the suite.
+  if (typeof result.replacement === "string" && /^\\int|\\oint|\\iint/.test(result.replacement)) {
+    result.replacement = result.replacement.replace(/\, d/g, "\\, \\mathbf{d}");
+  }
   converted.push(result);
 }
 
@@ -110,7 +116,33 @@ const seen = new Set();
 // Snippets the Obsidian config only has as regex/function variants, but the
 // pane needs as plain literals (typed on their own).
 const extras = [
-  { trigger: "int", replacement: "\\int", options: "wmA", description: "Integral" },
+  {
+    trigger: "int",
+    replacement: "\\int_{${0:}}^{${1:}} $2 \\, \\mathbf{d}${3:x} $4",
+    options: "wmA",
+    description: "Integral with differential",
+  },
+  { trigger: "mu", replacement: "\\mu", options: "wmA" },
+  { trigger: "nu", replacement: "\\nu", options: "wmA" },
+  { trigger: "pi", replacement: "\\pi", options: "wmA" },
+  { trigger: "rho", replacement: "\\rho", options: "wmA" },
+  { trigger: "tau", replacement: "\\tau", options: "wmA" },
+  { trigger: "sigma", replacement: "\\sigma", options: "wmA" },
+  { trigger: "lambda", replacement: "\\lambda", options: "wmA" },
+  { trigger: "omega", replacement: "\\omega", options: "wmA" },
+  { trigger: "gamma", replacement: "\\gamma", options: "wmA" },
+  { trigger: "delta", replacement: "\\delta", options: "wmA" },
+  { trigger: "theta", replacement: "\\theta", options: "wmA" },
+  { trigger: ":p", replacement: "\\varphi", options: "wmA" },
+  { trigger: "simeq", replacement: "\\simeq", options: "wmA" },
+  { trigger: "exists", replacement: "\\exists", options: "wmA" },
+  {
+    trigger: /([A-Za-z])(\d)/,
+    replacement: "[[0]]_{[[1]]}",
+    options: "rmA",
+    priority: -2,
+    description: "Auto letter subscript, e.g. a1 -> a_{1}",
+  },
 ];
 
 const unique = [];
@@ -141,7 +173,9 @@ const lines = [
 
 for (const s of unique) {
   const fields = [];
-  if (s.isRegex && typeof s.trigger === "string") {
+  if (s.trigger instanceof RegExp) {
+    fields.push(`trigger: /${s.trigger.source}/${s.trigger.flags.replace(/[gy]/g, "")}`);
+  } else if (s.isRegex && typeof s.trigger === "string") {
     // Emit a real regex literal: /pattern/flags
     const body = s.trigger.replace(/^\//, "").replace(/\/[a-z]*$/, "");
     const flags = (s.trigger.match(/\/([a-z]*)$/) || [, ""])[1];

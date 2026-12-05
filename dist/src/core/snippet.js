@@ -36,9 +36,12 @@ function matchSnippet(def, before) {
         return null;
     if (!before.endsWith(trigger))
         return null;
-    if ((def.options ?? "").includes("w") && before.length > trigger.length) {
+    // Do not expand "oint" inside "\oint", "cdot" inside "\cdot", etc.
+    if (before.length > trigger.length) {
         const prev = before[before.length - trigger.length - 1];
-        if (/[A-Za-z0-9_]/.test(prev))
+        if (prev === "\\" && !trigger.startsWith("\\"))
+            return null;
+        if ((def.options ?? "").includes("w") && /[A-Za-z0-9_]/.test(prev))
             return null;
     }
     return { length: trigger.length, captures: [] };
@@ -119,23 +122,42 @@ export function buildReplacement(replacement, captures) {
 /** Find and expand the snippet that ends at `caret`, if any. */
 export function expandAtCaret(input, caret, defs) {
     const before = input.slice(0, caret);
+    // Highest priority wins; among equal priorities the longest trigger wins
+    // (so "iiint" is not swallowed by "iint").
+    let best = null;
     for (const def of defs) {
         const match = matchSnippet(def, before);
         if (!match)
             continue;
-        const start = caret - match.length;
-        const action = def.action;
-        if (action) {
-            const text = input.slice(0, start) + input.slice(caret);
-            return { text, caret: start, tabstops: [], action, snippet: def };
+        // Never match in the middle of an existing macro: "\oint" must not be
+        // re-expanded by the "oint" trigger, "\cdot" not by "cdot", etc.
+        const matchStart = caret - match.length;
+        if (matchStart > 0 &&
+            before[matchStart - 1] === "\\" &&
+            !before.slice(matchStart).startsWith("\\")) {
+            continue;
         }
-        const { text: replacement, tabstops } = buildReplacement(def.replacement, match.captures);
-        const text = input.slice(0, start) + replacement + input.slice(caret);
-        const shifted = tabstops.map((t) => ({ ...t, start: t.start + start, end: t.end + start }));
-        const caretOut = shifted.length ? shifted[0].start : start + replacement.length;
-        return { text, caret: caretOut, tabstops: shifted, snippet: def };
+        if (!best ||
+            (def.priority ?? 0) > (best.def.priority ?? 0) ||
+            ((def.priority ?? 0) === (best.def.priority ?? 0) && match.length > best.match.length)) {
+            best = { def, match };
+        }
     }
-    return null;
+    if (!best)
+        return null;
+    const def = best.def;
+    const match = best.match;
+    const start = caret - match.length;
+    const action = def.action;
+    if (action) {
+        const text = input.slice(0, start) + input.slice(caret);
+        return { text, caret: start, tabstops: [], action, snippet: def };
+    }
+    const { text: replacement, tabstops } = buildReplacement(def.replacement, match.captures);
+    const text = input.slice(0, start) + replacement + input.slice(caret);
+    const shifted = tabstops.map((t) => ({ ...t, start: t.start + start, end: t.end + start }));
+    const caretOut = shifted.length ? shifted[0].start : start + replacement.length;
+    return { text, caret: caretOut, tabstops: shifted, snippet: def };
 }
 /** Move to the next (or previous) tabstop group. */
 export function nextTabstop(tabstops, currentIndex, backwards = false) {
