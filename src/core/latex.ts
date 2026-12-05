@@ -726,14 +726,27 @@ function emit(node: MathNode): string {
       return `<m:sSup>${base}<m:sup>${toOmml(node.sup ?? [])}</m:sup></m:sSup>`;
     }
     case "nary": {
+      // With no operand body Word would show a dotted placeholder box. Emit a
+      // plain operator with its limits instead, so an empty integral/sum is
+      // allowed and later typing is ordinary math.
+      if (!node.body.length) {
+        const base = `<m:r><m:t>${escapeXml(node.chr)}</m:t></m:r>`;
+        if (!(node.sub && node.sub.length) && !(node.sup && node.sup.length)) {
+          return base;
+        }
+        return (
+          `<m:sSubSup><m:sSubSupPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/><w:i/></w:rPr></m:ctrlPr></m:sSubSupPr>` +
+          `<m:e>${base}</m:e>` +
+          `<m:sub>${node.sub && node.sub.length ? toOmml(node.sub) : ""}</m:sub>` +
+          `<m:sup>${node.sup && node.sup.length ? toOmml(node.sup) : ""}</m:sup>` +
+          `</m:sSubSup>`
+        );
+      }
       const hideSub = node.sub && node.sub.length ? "" : '<m:subHide m:val="1"/>';
       const hideSup = node.sup && node.sup.length ? "" : '<m:supHide m:val="1"/>';
-      // Word draws a dotted placeholder for an empty operand; use a space so
-      // the template does not show a box before the user types the body.
-      const body = node.body.length ? toOmml(node.body) : '<m:r><m:t xml:space="preserve"> </m:t></m:r>';
       return (
         `<m:nary><m:naryPr><m:chr m:val="${escapeXml(node.chr)}"/><m:limLoc m:val="${node.limLoc}"/>${hideSub}${hideSup}</m:naryPr>` +
-        `<m:sub>${toOmml(node.sub ?? [])}</m:sub><m:sup>${toOmml(node.sup ?? [])}</m:sup><m:e>${body}</m:e></m:nary>`
+        `<m:sub>${toOmml(node.sub ?? [])}</m:sub><m:sup>${toOmml(node.sup ?? [])}</m:sup><m:e>${toOmml(node.body)}</m:e></m:nary>`
       );
     }
     case "delim":
@@ -915,8 +928,9 @@ function linearNode(node: MathNode): string {
     case "nary": {
       const sub = node.sub && node.sub.length ? "_" + linearWrap(toUnicodeMath(node.sub)) : "";
       const sup = node.sup && node.sup.length ? "^" + linearWrap(toUnicodeMath(node.sup)) : "";
-      const body = node.body.length ? toUnicodeMath(node.body) : '" "';
-      return node.chr + sub + sup + " " + body;
+      // Empty operand: emit just the operator (and limits), no placeholder.
+      if (!node.body.length) return node.chr + sub + sup;
+      return node.chr + sub + sup + " " + toUnicodeMath(node.body);
     }
     case "delim":
       return node.begin + toUnicodeMath(node.body) + node.end;
