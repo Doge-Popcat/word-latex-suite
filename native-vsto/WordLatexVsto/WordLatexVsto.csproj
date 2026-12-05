@@ -201,6 +201,9 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="LatexLinear.cs" />
+    <Compile Include="Snippets.g.cs" />
+    <Compile Include="SnippetEngine.cs" />
+    <Compile Include="FormulaForm.cs" />
     <Compile Include="ThisAddIn.cs">
       <SubType>Code</SubType>
     </Compile>

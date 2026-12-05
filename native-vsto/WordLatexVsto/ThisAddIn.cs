@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Net;
 using System.Text;
-using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Word = Microsoft.Office.Interop.Word;
 
@@ -12,15 +10,11 @@ namespace WordLatexVsto
     public partial class ThisAddIn
     {
         private Timer timer;
-        private bool mathMode;
         private bool suppress;
-        private bool displayMode;
-        private int mathStart;
-        private Word.Document mathDocument;
+        private bool formOpen;
 
         private string displayTrigger = "dm";
         private string inlineTrigger = "mk";
-        private string serverUrl = "https://localhost:3000/omml";
 
         private static void Log(string message)
         {
@@ -39,9 +33,6 @@ namespace WordLatexVsto
             try
             {
                 LoadConfig();
-                ServicePointManager.SecurityProtocol =
-                    SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
-                ServicePointManager.ServerCertificateValidationCallback = delegate { return true; };
                 timer = new Timer { Interval = 150 };
                 timer.Tick += delegate { Poll(); };
                 timer.Start();
@@ -72,59 +63,18 @@ namespace WordLatexVsto
                 {
                     Directory.CreateDirectory(dir);
                     File.WriteAllText(path,
-                        "{\n  \"displayTrigger\": \"dm\",\n  \"inlineTrigger\": \"mk\",\n  \"server\": \"https://localhost:3000/omml\"\n}\n",
+                        "{\n  \"displayTrigger\": \"dm\",\n  \"inlineTrigger\": \"mk\"\n}\n",
                         new UTF8Encoding(false));
                     return;
                 }
-                var json = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(path));
+                var json = new System.Web.Script.Serialization.JavaScriptSerializer()
+                    .Deserialize<Dictionary<string, object>>(File.ReadAllText(path));
                 if (json.ContainsKey("displayTrigger")) displayTrigger = Convert.ToString(json["displayTrigger"]);
                 if (json.ContainsKey("inlineTrigger")) inlineTrigger = Convert.ToString(json["inlineTrigger"]);
-                if (json.ContainsKey("server")) serverUrl = Convert.ToString(json["server"]);
             }
             catch (Exception ex)
             {
                 Log("config: " + ex.Message);
-            }
-        }
-
-        private void Poll()
-        {
-            if (suppress) return;
-            if (mathMode)
-            {
-                CheckCommit();
-                return;
-            }
-
-            try
-            {
-                if (!IsWordForeground()) return;
-                Word.Selection selection = Application.Selection;
-                if (selection == null) return;
-                int caret = selection.Start;
-                if (caret < 3) return;
-                Word.Document document = selection.Document;
-                if (document == null) return;
-
-                int from = Math.Max(0, caret - 64);
-                string window = document.Range(from, caret).Text.ToLowerInvariant();
-
-                int displayAt = window.LastIndexOf(displayTrigger + " ");
-                int inlineAt = window.LastIndexOf(inlineTrigger + " ");
-                if (displayAt < 0 && inlineAt < 0) return;
-
-                bool display = displayAt >= inlineAt;
-                int at = display ? displayAt : inlineAt;
-                int length = (display ? displayTrigger.Length : inlineTrigger.Length) + 1;
-
-                // Do not convert if a lot of text has been typed after the trigger.
-                if (window.Length - (at + length) > 40) return;
-
-                BeginMath(document, from + at + length, display);
-            }
-            catch (Exception ex)
-            {
-                Log("poll: " + ex.Message);
             }
         }
 
@@ -141,165 +91,121 @@ namespace WordLatexVsto
             return pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
         }
 
-        private void BeginMath(Word.Document document, int caret, bool display)
+        private void Poll()
+        {
+            if (suppress || formOpen) return;
+            try
+            {
+                Word.Selection selection = Application.Selection;
+                if (selection == null) return;
+                int caret = selection.Start;
+                if (caret < 3) return;
+                Word.Document document = selection.Document;
+                if (document == null) return;
+
+                int from = Math.Max(0, caret - 64);
+                string window = document.Range(from, caret).Text.ToLowerInvariant();
+                if (window.Contains("dm") || window.Contains("mk"))
+                    Log("poll window=[" + window + "] caret=" + caret);
+
+                int displayAt = window.LastIndexOf(displayTrigger + " ");
+                int inlineAt = window.LastIndexOf(inlineTrigger + " ");
+                if (displayAt < 0 && inlineAt < 0) return;
+
+                bool display = displayAt >= inlineAt;
+                int at = display ? displayAt : inlineAt;
+                int length = (display ? displayTrigger.Length : inlineTrigger.Length) + 1;
+                if (window.Length - (at + length) > 8) return;
+
+                BeginFormula(document, from + at + length, display);
+            }
+            catch (Exception ex)
+            {
+                Log("poll: " + ex.Message);
+            }
+        }
+
+        private void BeginFormula(Word.Document document, int caret, bool display)
         {
             suppress = true;
+            formOpen = true;
             try
             {
                 int length = (display ? displayTrigger.Length : inlineTrigger.Length) + 1;
                 if (caret - length < 0) return;
                 Word.Range range = document.Range(caret - length, caret);
                 range.Delete();
-                mathStart = caret - length;
-                mathDocument = document;
-                displayMode = display;
-                mathMode = true;
-                Application.StatusBar = display
-                    ? "LaTeX: 行间公式，输入后按 Enter 插入，Esc 取消"
-                    : "LaTeX: 行内公式，输入后按 Enter 插入，Esc 取消";
-                Log("math start display=" + display + " at " + mathStart);
+                int position = caret - length;
+
+                using (var form = new FormulaForm(display))
+                {
+                    DialogResult result = form.ShowDialog();
+                    if (result == DialogResult.OK && !string.IsNullOrWhiteSpace(form.Latex))
+                    {
+                        InsertFormula(form.Latex, display, position);
+                    }
+                }
             }
             catch (Exception ex)
             {
-                Log("begin: " + ex.Message);
+                Log("begin: " + ex);
             }
             finally
             {
+                formOpen = false;
                 suppress = false;
             }
         }
 
-        private void CheckCommit()
+        private void InsertFormula(string latex, bool display, int position)
         {
-            if (!mathMode || mathDocument == null) return;
+            string linear = LatexLinear.Convert(latex);
+            if (string.IsNullOrWhiteSpace(linear)) return;
+
+            Word.Document document = Application.ActiveDocument;
+            Word.UndoRecord undo = Application.UndoRecord;
+            undo.StartCustomRecord("Word LaTeX 公式");
             try
             {
-                Word.Selection selection = Application.Selection;
-                int caret = selection.Start;
-                if (caret <= mathStart)
+                if (display)
                 {
-                    CancelMath();
-                    return;
-                }
-                string text = mathDocument.Range(mathStart, caret).Text;
-                if (!text.EndsWith("\r")) return;
-
-                string source = text.Substring(0, text.Length - 1);
-                mathMode = false;
-                Commit(mathStart, caret, source);
-            }
-            catch (Exception ex)
-            {
-                Log("tick: " + ex.Message);
-            }
-        }
-
-        private void CancelMath()
-        {
-            mathMode = false;
-            Application.StatusBar = "LaTeX: 已取消";
-        }
-
-        private void Commit(int start, int end, string source)
-        {
-            if (string.IsNullOrWhiteSpace(source))
-            {
-                CancelMath();
-                return;
-            }
-
-            string linear = LatexLinear.Convert(source);
-            if (string.IsNullOrWhiteSpace(linear))
-            {
-                CancelMath();
-                return;
-            }
-
-            suppress = true;
-            try
-            {
-                Word.Range range = mathDocument.Range(start, end - 1);
-                Word.UndoRecord undo = Application.UndoRecord;
-                undo.StartCustomRecord("Word LaTeX 公式");
-                try
-                {
-                    // Replace the typed LaTeX with linear (UnicodeMath) text, then
-                    // let Word convert it into a native equation and build it up.
-                    range.Text = linear;
-                    mathDocument.OMaths.Add(range);
-                    Word.OMath math = mathDocument.OMaths[mathDocument.OMaths.Count];
+                    Word.Range block = document.Range(position, position);
+                    block.Text = "\r" + linear + " \r";
+                    int equationStart = position + 1;
+                    Word.Range equation = document.Range(equationStart, equationStart + linear.Length);
+                    document.OMaths.Add(equation);
+                    Word.OMath math = document.OMaths[document.OMaths.Count];
                     math.BuildUp();
-                    math = mathDocument.OMaths[mathDocument.OMaths.Count];
-                    math.Type = displayMode ? Word.WdOMathType.wdOMathDisplay : Word.WdOMathType.wdOMathInline;
+                    math.Type = Word.WdOMathType.wdOMathDisplay;
+                    // Put the caret at the start of the paragraph after the formula.
+                    Word.Range paragraph = math.Range.Paragraphs[1].Range;
+                    Application.Selection.SetRange(paragraph.End, paragraph.End);
                 }
-                finally
+                else
                 {
-                    undo.EndCustomRecord();
+                    Word.Range inline = document.Range(position, position);
+                    inline.Text = linear + " ";
+                    Word.Range equation = document.Range(position, position + linear.Length);
+                    document.OMaths.Add(equation);
+                    Word.OMath math = document.OMaths[document.OMaths.Count];
+                    math.BuildUp();
+                    math.Type = Word.WdOMathType.wdOMathInline;
+                    // The trailing space sits outside the equation, so the caret
+                    // after it is in normal text.
+                    Application.Selection.SetRange(position + linear.Length + 1, position + linear.Length + 1);
                 }
-                Application.StatusBar = "LaTeX: 已插入公式";
-                Log("committed: " + source + " -> " + linear);
+
+                Application.Activate();
+                Log("inserted display=" + display + " source=" + latex + " linear=" + linear);
             }
             catch (Exception ex)
             {
-                Log("commit: " + ex);
-                Application.StatusBar = "LaTeX: 插入失败 - " + ex.Message;
+                Log("insert: " + ex);
             }
             finally
             {
-                suppress = false;
+                undo.EndCustomRecord();
             }
-        }
-
-        private string RequestOmml(string source, bool display)
-        {
-            try
-            {
-                var request = (HttpWebRequest)WebRequest.Create(serverUrl);
-                request.Method = "POST";
-                request.ContentType = "application/json";
-                request.Timeout = 4000;
-                string json = "{\"latex\":" + JsonEscape(source) + ",\"display\":" + (display ? "true" : "false") + "}";
-                byte[] bytes = Encoding.UTF8.GetBytes(json);
-                request.ContentLength = bytes.Length;
-                using (var stream = request.GetRequestStream())
-                {
-                    stream.Write(bytes, 0, bytes.Length);
-                }
-                using (var response = (HttpWebResponse)request.GetResponse())
-                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
-                {
-                    string body = reader.ReadToEnd();
-                    var parsed = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(body);
-                    if (parsed != null && parsed.ContainsKey("omml") && parsed["omml"] != null)
-                        return Convert.ToString(parsed["omml"]);
-                }
-            }
-            catch (Exception ex)
-            {
-                Log("omml: " + ex.Message);
-            }
-            return null;
-        }
-
-        private static string JsonEscape(string value)
-        {
-            var sb = new StringBuilder("\"");
-            foreach (char c in value)
-            {
-                switch (c)
-                {
-                    case '"': sb.Append("\\\""); break;
-                    case '\\': sb.Append("\\\\"); break;
-                    case '\n': sb.Append("\\n"); break;
-                    case '\r': sb.Append("\\r"); break;
-                    case '\t': sb.Append("\\t"); break;
-                    default:
-                        if (c < 32) sb.Append("\\u").Append(((int)c).ToString("x4"));
-                        else sb.Append(c);
-                        break;
-                }
-            }
-            return sb.Append("\"").ToString();
         }
 
         private void InternalStartup()
