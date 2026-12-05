@@ -662,6 +662,12 @@ function applyStyle(nodes: MathNode[], style: MathStyle): MathNode[] {
 let chemistryFont = "Cambria Math";
 
 /** Font used for mhchem-style \pu{} / \ce{} text. */
+let mathFont = "Cambria Math";
+
+export function setMathFont(font: string): void {
+  mathFont = font && font.trim() ? font.trim() : "Cambria Math";
+}
+
 export function setChemistryFont(font: string): void {
   chemistryFont = font && font.trim() ? font.trim() : "Cambria Math";
 }
@@ -691,7 +697,7 @@ function runXml(text: string, style?: MathStyle, chem?: boolean): string {
     default:
       break;
   }
-  const font = escapeXml(chem ? chemistryFont : "Cambria Math");
+  const font = escapeXml(chem ? chemistryFont : mathFont);
   const fonts = `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>`;
   return `<m:r>${rpr}${fonts}<m:t xml:space="preserve">${escapeXml(text)}</m:t></m:r>`;
 }
@@ -735,7 +741,7 @@ function emit(node: MathNode): string {
           return base;
         }
         return (
-          `<m:sSubSup><m:sSubSupPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/><w:i/></w:rPr></m:ctrlPr></m:sSubSupPr>` +
+          `<m:sSubSup><m:sSubSupPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="${escapeXml(mathFont)}" w:hAnsi="${escapeXml(mathFont)}"/><w:i/></w:rPr></m:ctrlPr></m:sSubSupPr>` +
           `<m:e>${base}</m:e>` +
           `<m:sub>${node.sub && node.sub.length ? toOmml(node.sub) : ""}</m:sub>` +
           `<m:sup>${node.sup && node.sup.length ? toOmml(node.sup) : ""}</m:sup>` +
@@ -1048,5 +1054,7 @@ function htmlNode(node: MathNode): string {
       return "";
   }
 }
+
+
 
 

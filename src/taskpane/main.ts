@@ -4,6 +4,7 @@ import {
   loadMhchem,
   parseLatex,
   setChemistryFont,
+  setMathFont,
   toHtml,
   toUnicodeMath,
   toWordFragment,
@@ -11,6 +12,7 @@ import {
 import { bytesToBase64, equationDocx } from "../core/docx.js";
 
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
+setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
 
 type SnippetLike = (typeof DEFAULT_SNIPPETS)[number];
@@ -802,6 +804,7 @@ document.getElementById("settings-save")?.addEventListener("click", () => {
   localStorage.setItem("ls-trigger-mode", triggerMode);
   localStorage.setItem("ls-chemistry-font", font);
   setChemistryFont(font);
+  setMathFont(setMathFontEl.value);
   localStorage.setItem("ls-math-font", setMathFontEl.value);
   localStorage.setItem("ls-markdown", JSON.stringify(readMarkdownSettings()));
   sendSettings();
@@ -857,6 +860,7 @@ if (typeof Office !== "undefined") {
 } else {
   setStatus("浏览器预览模式：插入功能需在 Word 中运行");
 }
+
 
 
 

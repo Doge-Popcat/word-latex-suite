@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxagqr1s";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxagqr1s";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxagye85";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxagye85";
 function isEmptyNode(node) {
     if (node.type === "run")
         return node.text === "";
@@ -675,6 +675,10 @@ function applyStyle(nodes, style) {
 // ---------------------------------------------------------------- OMML output
 let chemistryFont = "Cambria Math";
 /** Font used for mhchem-style \pu{} / \ce{} text. */
+let mathFont = "Cambria Math";
+export function setMathFont(font) {
+    mathFont = font && font.trim() ? font.trim() : "Cambria Math";
+}
 export function setChemistryFont(font) {
     chemistryFont = font && font.trim() ? font.trim() : "Cambria Math";
 }
@@ -704,7 +708,7 @@ function runXml(text, style, chem) {
         default:
             break;
     }
-    const font = escapeXml(chem ? chemistryFont : "Cambria Math");
+    const font = escapeXml(chem ? chemistryFont : mathFont);
     const fonts = `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>`;
     return `<m:r>${rpr}${fonts}<m:t xml:space="preserve">${escapeXml(text)}</m:t></m:r>`;
 }
@@ -745,7 +749,7 @@ function emit(node) {
                 if (!(node.sub && node.sub.length) && !(node.sup && node.sup.length)) {
                     return base;
                 }
-                return (`<m:sSubSup><m:sSubSupPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/><w:i/></w:rPr></m:ctrlPr></m:sSubSupPr>` +
+                return (`<m:sSubSup><m:sSubSupPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="${escapeXml(mathFont)}" w:hAnsi="${escapeXml(mathFont)}"/><w:i/></w:rPr></m:ctrlPr></m:sSubSupPr>` +
                     `<m:e>${base}</m:e>` +
                     `<m:sub>${node.sub && node.sub.length ? toOmml(node.sub) : ""}</m:sub>` +
                     `<m:sup>${node.sup && node.sup.length ? toOmml(node.sup) : ""}</m:sup>` +
