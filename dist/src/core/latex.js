@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxaabqnf";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxaabqnf";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxaanura";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxaanura";
 const STOP = Symbol("stop");
 /** Arrows that mhchem emits (not all are in SYMBOLS). */
 const RELATION_ARROWS = {
@@ -32,12 +32,45 @@ export async function loadMhchem() {
         mhchemParser = null;
     }
 }
-/** Remove mhchem's zero-width helpers so the generic parser can read the TeX. */
+/** Map mhchem bond syntax to the closest Unicode character. */
+function bondChar(kind) {
+    const key = kind.replace(/\s+/g, "");
+    switch (key) {
+        case "1":
+        case "-":
+            return "-";
+        case "2":
+        case "=":
+            return "=";
+        case "3":
+            return "≡";
+        case "~":
+            return "~";
+        case "~=":
+            return "≅";
+        case "~-":
+            return "≃";
+        case "-~-":
+            return "≂";
+        default:
+            return key.replace(/[^=~-]/g, "");
+    }
+}
+/** Remove mhchem's zero-width layout helpers and bond wrappers. */
 function cleanMhchem(tex) {
     return tex
+        .replace(/\\(?:mskip|mkern|hspace|mspace)\s*[-+]?\d*\.?\d*\s*(?:mu|em|pt)?/g, "")
+        .replace(/\\[rl]lap\{([^{}]*)\}/g, "$1")
+        .replace(/\\[rl]lap/g, "")
+        .replace(/\\(?:raise|lower)\s*[-+]?\d*\.?\d*\s*(?:em|pt|ex)/g, "")
         .replace(/\\vphantom\{[^{}]*\}/g, "")
         .replace(/\\smash\[[a-z]\]\{([^{}]*)\}/g, "$1")
         .replace(/\\smash\{([^{}]*)\}/g, "$1")
+        .replace(/\\tripledash/g, "≡")
+        .replace(/\\bond\{([^{}]*)\}/g, (_, kind) => bondChar(kind))
+        .replace(/\\dbond/g, "=")
+        .replace(/\\tbond/g, "≡")
+        .replace(/\\sbond/g, "-")
         .replace(/~+/g, "\\ ");
 }
 function markChem(nodes) {
@@ -220,16 +253,19 @@ class Parser {
             case "ce": {
                 // mhchem-style chemistry: let the parser add subscripts/charges/units.
                 const raw = this.readRawGroup();
+                // Bond shorthand: --1 / --2 / --3 / --~ / --= become mhchem bonds.
+                const withBonds = raw.replace(/--([123~=])/g, (_, kind) => "\\bond{" + kind + "}");
                 if (mhchemParser) {
                     try {
-                        const tex = cleanMhchem(mhchemParser.toTex(raw, name === "ce" ? "ce" : "pu"));
+                        const tex = cleanMhchem(mhchemParser.toTex(withBonds, name === "ce" ? "ce" : "pu"));
                         return { type: "group", body: markChem(parseLatex(tex)) };
                     }
                     catch {
                         /* fall through to plain text */
                     }
                 }
-                return { type: "run", text: raw.replace(/\\ /g, " "), style: "text", chem: true };
+                const plain = raw.replace(/[_^]\{([^{}]*)\}/g, "$1").replace(/\\ /g, " ");
+                return { type: "run", text: plain, style: "text", chem: true };
             }
             case "mathrm":
             case "operatorname":
@@ -742,7 +778,17 @@ export function latexToOoxml(latex, display) {
 // ---------------------------------------------------------------- UnicodeMath
 /** UnicodeMath (linear) form, used by the native add-in's inline insertion. */
 export function toUnicodeMath(nodes) {
-    return mergeTextRuns(nodes).map(linearNode).join("");
+    const merged = mergeTextRuns(nodes);
+    let out = "";
+    for (let i = 0; i < merged.length; i++) {
+        const node = merged[i];
+        out += linearNode(node);
+        const next = merged[i + 1];
+        // Word otherwise swallows the following text run into the subscript.
+        if (node.type === "script" && next && linearNode(next).startsWith('"'))
+            out += " ";
+    }
+    return out;
 }
 function isTextRun(node) {
     return node.type === "run" && (node.chem === true || node.style === "text");
