@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -56,7 +56,6 @@ namespace WordLatexVsto
 
                 host = new WebViewHost { Dock = DockStyle.Fill };
                 pane = this.CustomTaskPanes.Add(host, "LaTeX 公式输入");
-                pane = this.CustomTaskPanes.Add(host, "LaTeX 鍏紡杈撳叆");
                 pane.Width = 480;
                 pane.Visible = false;
                 AddToolbar();
