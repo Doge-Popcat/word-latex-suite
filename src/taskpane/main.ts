@@ -65,14 +65,17 @@ function applyExpansion(expansion: ReturnType<typeof expandAtCaret>): void {
   if (expansion.action) {
     setMode(expansion.action);
     input.value = expansion.text;
+    lastValue = input.value;
     tabstops = [];
     tabIndex = -1;
+    input.setSelectionRange(expansion.caret, expansion.caret);
     setStatus(expansion.action === "display" ? "行间公式模式：输入内容后按 Enter" : "行内公式模式：输入内容后按 Enter");
     scheduleRender();
     return;
   }
 
   input.value = expansion.text;
+  lastValue = input.value;
   tabstops = expansion.tabstops;
   tabIndex = tabstops.length ? tabstops[0].index : -1;
 
