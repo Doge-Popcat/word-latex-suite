@@ -131,6 +131,8 @@ input.addEventListener("input", () => {
 function tryInstantExpand() {
     if (!instant)
         return false;
+    if (caretInTabstop())
+        return false;
     const value = input.value;
     const caret = input.selectionStart ?? value.length;
     if (caret === 0)
@@ -149,6 +151,13 @@ function tryInstantExpand() {
         return false;
     applyExpansion(expansion, value.slice(caret));
     return true;
+}
+/** True while the caret sits inside a placeholder of the last expansion. */
+function caretInTabstop() {
+    if (!tabstops.length)
+        return false;
+    const caret = input.selectionStart ?? 0;
+    return tabstops.some((tabstop) => caret >= tabstop.start && caret <= tabstop.end);
 }
 /**
  * `1//2` → `\frac{1}{2}`: when `//` is typed right after a token, take that
@@ -180,6 +189,8 @@ function tryFractionSugar() {
  *    that character is typed.
  */
 function autoExpand() {
+    if (caretInTabstop())
+        return;
     const value = input.value;
     const caret = input.selectionStart ?? value.length;
     if (caret === 0)
@@ -290,19 +301,11 @@ async function insertAtSelection(latex, display) {
     }
     // insertFileFromBase64 is reliable for block-level equations, so wrap the
     // OMML in a tiny .docx.
-    const base64 = bytesToBase64(equationDocx(fragment));
+    const base64 = bytesToBase64(equationDocx(fragment, display));
     try {
         await Word.run(async (context) => {
             const range = context.document.getSelection().insertFileFromBase64(base64, "Replace");
             await context.sync();
-            if (display) {
-                try {
-                    range.paragraphs.getFirst().alignment = "Centered";
-                }
-                catch {
-                    // Alignment is cosmetic; ignore hosts that do not expose it.
-                }
-            }
             try {
                 range.getRange("End").select();
                 await context.sync();

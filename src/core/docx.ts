@@ -112,7 +112,7 @@ function buildZip(entries: ZipEntry[]): Uint8Array {
 }
 
 /** Build a .docx containing one equation paragraph. */
-export function equationDocx(paragraphXml: string): Uint8Array {
+export function equationDocx(paragraphXml: string, display = false): Uint8Array {
   const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
 <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
@@ -125,7 +125,13 @@ export function equationDocx(paragraphXml: string): Uint8Array {
 <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
 </Relationships>`;
 
-  const body = paragraphXml.replace(/^<w:p[^>]*>/, "<w:p>");
+  let body = paragraphXml.replace(/^<w:p[^>]*>/, "<w:p>");
+  if (display) {
+    body = body.replace("<w:p>", '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
+  }
+  // A trailing space keeps the caret outside the equation after insertion.
+  body = body.replace(/<\/w:p>$/, '<w:r><w:t xml:space="preserve"> </w:t></w:r></w:p>');
+
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="${W_NS}" xmlns:m="${M_NS}"><w:body>${body}<w:sectPr/></w:body></w:document>`;
 

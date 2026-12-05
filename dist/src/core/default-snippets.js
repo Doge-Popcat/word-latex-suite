@@ -194,5 +194,6 @@ export const DEFAULT_SNIPPETS = [
     { trigger: /\\(${ACCENT})\{(\\${GREEK}|[A-Za-z])\}(?:_\{(\d+)\})?(\d)/, replacement: "\\[[0]]{[[1]]}_{[[2]][[3]]}", options: "rmA", priority: -1 },
     { trigger: /\\(${ACCENT})\{\\(${ACCENT})\{(\\${GREEK}|[A-Za-z])\}\}(?:_\{(\d+)\})?(\d)/, replacement: "\\[[0]]{\\[[1]]{[[2]]}}_{[[3]][[4]]}", options: "rmA", priority: -1 },
     { trigger: /([^\\])int/, replacement: "[[0]]\\int", options: "mA", priority: -1 },
+    { trigger: /([A-Za-z])_\{(\d+)\}(\d)/, replacement: "[[0]]_{[[1]][[2]]}", options: "rmA", priority: -1, description: "Extend a subscript: a_{1}2 -> a_{12}" },
     { trigger: /([A-Za-z])(\d)/, replacement: "[[0]]_{[[1]]}", options: "rmA", priority: -2, description: "Auto letter subscript, e.g. a1 -> a_{1}" },
 ];

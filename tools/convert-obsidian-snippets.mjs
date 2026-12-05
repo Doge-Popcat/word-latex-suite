@@ -143,6 +143,13 @@ const extras = [
     priority: -2,
     description: "Auto letter subscript, e.g. a1 -> a_{1}",
   },
+  {
+    trigger: /([A-Za-z])_\{(\d+)\}(\d)/,
+    replacement: "[[0]]_{[[1]][[2]]}",
+    options: "rmA",
+    priority: -1,
+    description: "Extend a subscript: a_{1}2 -> a_{12}",
+  },
 ];
 
 const unique = [];

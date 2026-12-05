@@ -232,7 +232,7 @@ code {
 /* ---------------------------------------------------------- math preview */
 
 .mr {
-  white-space: pre;
+  white-space: pre-wrap;
 }
 
 .mr.text {
