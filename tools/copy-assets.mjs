@@ -12,13 +12,13 @@ for (const dir of [paneOut, cmdOut, assetsOut]) fs.mkdirSync(dir, { recursive: t
 
 for (const file of fs.readdirSync(paneSrc)) {
   if (file.endsWith(".html") || file.endsWith(".css")) {
-    fs.cpSync(path.join(paneSrc, file), path.join(paneOut, file));
+    fs.cpSync(path.join(paneSrc, file), path.join(paneOut, file), { recursive: true });
   }
 }
 
 if (fs.existsSync(cmdSrc)) {
   for (const file of fs.readdirSync(cmdSrc)) {
-    fs.cpSync(path.join(cmdSrc, file), path.join(cmdOut, file));
+    fs.cpSync(path.join(cmdSrc, file), path.join(cmdOut, file), { recursive: true });
   }
 }
 
@@ -26,7 +26,7 @@ if (fs.existsSync(cmdSrc)) {
 const iconDir = path.join(root, "assets");
 if (fs.existsSync(iconDir)) {
   for (const file of fs.readdirSync(iconDir)) {
-    fs.cpSync(path.join(iconDir, file), path.join(assetsOut, file));
+    fs.cpSync(path.join(iconDir, file), path.join(assetsOut, file), { recursive: true });
   }
 }
 
@@ -36,5 +36,6 @@ console.log("Copied static assets to dist/");
 const vendorOut = path.join(root, "dist", "vendor");
 fs.mkdirSync(vendorOut, { recursive: true });
 const mhchem = path.join(root, "node_modules", "mhchemparser", "esm", "mhchemParser.js");
-if (fs.existsSync(mhchem)) fs.cpSync(mhchem, path.join(vendorOut, "mhchemParser.mjs"));
+if (fs.existsSync(mhchem)) fs.cpSync(mhchem, path.join(vendorOut, "mhchemParser.mjs"), { recursive: true });
+
 
