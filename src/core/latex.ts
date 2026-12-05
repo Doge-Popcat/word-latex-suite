@@ -251,11 +251,17 @@ class Parser {
       case "ce": {
         // mhchem-style chemistry: let the parser add subscripts/charges/units.
         const raw = this.readRawGroup();
-        // Bond shorthand: --1 / --2 / --3 / --~ / --= become bond glyphs,
-        // and explicit \bond{...} is mapped before mhchem composes it.
+        // Bond shorthand: --1 / --2 / --3 / --~ / --= / --- become mhchem bonds.
+        // Resonance bonds are mapped to a single glyph; plain bonds are left to
+        // mhchem, which draws them properly.
         const withBonds = raw
-          .replace(/--([123~=])/g, (_, kind: string) => bondChar(kind))
-          .replace(/\\bond\{([^{}]*)\}/g, (_, kind: string) => bondChar(kind));
+          .replace(/---/g, "\\bond{~-}")
+          .replace(/--=/g, "\\bond{~=}")
+          .replace(/--~/g, "\\bond{~}")
+          .replace(/--([123])/g, "\\bond{$1}")
+          .replace(/\\bond\{([^{}]*)\}/g, (_, kind: string) =>
+            kind.indexOf("~") >= 0 ? bondChar(kind) : "\\bond{" + kind + "}",
+          );
         if (mhchemParser) {
           try {
             const tex = cleanMhchem(mhchemParser.toTex(withBonds, name === "ce" ? "ce" : "pu"));
@@ -811,7 +817,7 @@ function mergeTextRuns(nodes: MathNode[]): MathNode[] {
 }
 
 function linearWrap(value: string): string {
-  return "{" + value + "}";
+  return value.length <= 1 ? value : "{" + value + "}";
 }
 
 function linearText(text: string): string {

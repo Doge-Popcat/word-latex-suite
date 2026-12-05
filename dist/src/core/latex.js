@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxaaz0eq";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxaaz0eq";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxab4syb";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxab4syb";
 const STOP = Symbol("stop");
 /** Arrows that mhchem emits (not all are in SYMBOLS). */
 const RELATION_ARROWS = {
@@ -253,11 +253,15 @@ class Parser {
             case "ce": {
                 // mhchem-style chemistry: let the parser add subscripts/charges/units.
                 const raw = this.readRawGroup();
-                // Bond shorthand: --1 / --2 / --3 / --~ / --= become bond glyphs,
-                // and explicit \bond{...} is mapped before mhchem composes it.
+                // Bond shorthand: --1 / --2 / --3 / --~ / --= / --- become mhchem bonds.
+                // Resonance bonds are mapped to a single glyph; plain bonds are left to
+                // mhchem, which draws them properly.
                 const withBonds = raw
-                    .replace(/--([123~=])/g, (_, kind) => bondChar(kind))
-                    .replace(/\\bond\{([^{}]*)\}/g, (_, kind) => bondChar(kind));
+                    .replace(/---/g, "\\bond{~-}")
+                    .replace(/--=/g, "\\bond{~=}")
+                    .replace(/--~/g, "\\bond{~}")
+                    .replace(/--([123])/g, "\\bond{$1}")
+                    .replace(/\\bond\{([^{}]*)\}/g, (_, kind) => kind.indexOf("~") >= 0 ? bondChar(kind) : "\\bond{" + kind + "}");
                 if (mhchemParser) {
                     try {
                         const tex = cleanMhchem(mhchemParser.toTex(withBonds, name === "ce" ? "ce" : "pu"));
@@ -809,7 +813,7 @@ function mergeTextRuns(nodes) {
     return out;
 }
 function linearWrap(value) {
-    return "{" + value + "}";
+    return value.length <= 1 ? value : "{" + value + "}";
 }
 function linearText(text) {
     const trimmed = text.replace(/\s+/g, " ").trim();

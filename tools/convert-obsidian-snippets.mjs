@@ -160,6 +160,13 @@ const extras = [
   { trigger: ":p", replacement: "\\varphi", options: "mA" },
   { trigger: "simeq", replacement: "\\simeq", options: "mA" },
   { trigger: "exists", replacement: "\\exists", options: "mA" },
+  // mhchem bond shorthands: --1 / --2 / --3 / --~ / --= / ---
+  { trigger: "--1", replacement: "\\bond{1}", options: "mA" },
+  { trigger: "--2", replacement: "\\bond{2}", options: "mA" },
+  { trigger: "--3", replacement: "\\bond{3}", options: "mA" },
+  { trigger: "--~", replacement: "\\bond{~}", options: "mA" },
+  { trigger: "--=", replacement: "\\bond{~=}", options: "mA" },
+  { trigger: "---", replacement: "\\bond{~-}", options: "mA" },
   {
     trigger: /([A-Za-z])(\d)/,
     replacement: "[[0]]_{[[1]]}",

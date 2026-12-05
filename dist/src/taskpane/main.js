@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxaaz0eq";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxaaz0eq";
-import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxaaz0eq";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxaaz0eq";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxab4syb";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxab4syb";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxab4syb";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxab4syb";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
@@ -218,13 +218,17 @@ function tryInstantExpand() {
     const caret = input.selectionStart ?? value.length;
     if (caret === 0)
         return false;
-    if (insideChem(value, caret))
-        return false;
     if (value[caret - 1] === "/" && tryFractionSugar())
         return true;
     const expansion = expandAtCaret(value, caret, snippets);
     if (!expansion || !isAutoSnippet(expansion.snippet))
         return false;
+    // Inside \ce{}/\pu{} only the bond shorthands (--1, --2, ...) may expand.
+    if (insideChem(value, caret)) {
+        const trigger = expansion.snippet.trigger;
+        if (typeof trigger !== "string" || !trigger.startsWith("--"))
+            return false;
+    }
     const start = expansion.matchStart;
     // Do not expand a match that a longer literal trigger could still extend
     // (typing "iint" must not expand before the final "t" of "iiint").

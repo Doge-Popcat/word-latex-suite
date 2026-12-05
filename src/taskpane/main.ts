@@ -238,11 +238,16 @@ function tryInstantExpand(): boolean {
   const value = input.value;
   const caret = input.selectionStart ?? value.length;
   if (caret === 0) return false;
-  if (insideChem(value, caret)) return false;
   if (value[caret - 1] === "/" && tryFractionSugar()) return true;
 
   const expansion = expandAtCaret(value, caret, snippets);
   if (!expansion || !isAutoSnippet(expansion.snippet)) return false;
+
+  // Inside \ce{}/\pu{} only the bond shorthands (--1, --2, ...) may expand.
+  if (insideChem(value, caret)) {
+    const trigger = expansion.snippet.trigger;
+    if (typeof trigger !== "string" || !trigger.startsWith("--")) return false;
+  }
 
   const start = expansion.matchStart;
 
