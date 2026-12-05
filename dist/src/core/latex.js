@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxagzk15";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxagzk15";
 function isEmptyNode(node) {
     if (node.type === "run")
         return node.text === "";
@@ -10,19 +10,19 @@ function isEmptyNode(node) {
 const STOP = Symbol("stop");
 /** Arrows that mhchem emits (not all are in SYMBOLS). */
 const RELATION_ARROWS = {
-    longrightleftharpoons: "鈬?,,
-    rightleftharpoons: "鈬?,,
-    leftrightharpoons: "鈬?,,
-    longleftarrow: "鉄?,,
-    longrightarrow: "鉄?,,
-    longleftrightarrow: "鉄?,,
-    rightleftarrows: "鈬?,,
-    leftrightarrows: "鈬?,,
-    rightrightarrows: "鈬?,,
-    leftleftarrows: "鈬?,,
-    uparrow: "鈫?,,
-    downarrow: "鈫?,,
-    mapsto: "鈫?,
+    longrightleftharpoons: "⇌",
+    rightleftharpoons: "⇌",
+    leftrightharpoons: "⇋",
+    longleftarrow: "⟵",
+    longrightarrow: "⟶",
+    longleftrightarrow: "⟷",
+    rightleftarrows: "⇄",
+    leftrightarrows: "⇆",
+    rightrightarrows: "⇉",
+    leftleftarrows: "⇇",
+    uparrow: "↑",
+    downarrow: "↓",
+    mapsto: "↦",
 };
 // ---------------------------------------------------------------- mhchem
 let mhchemParser = null;
@@ -50,15 +50,15 @@ function bondChar(kind) {
         case "=":
             return "=";
         case "3":
-            return "鈮?;;
+            return "≡";
         case "~":
             return "~";
         case "~=":
-            return "鈮?;;
+            return "≅";
         case "~-":
-            return "鈮?;;
+            return "≃";
         case "-~-":
-            return "鈮?;;
+            return "≂";
         default:
             return key.replace(/[^=~-]/g, "");
     }
@@ -73,12 +73,12 @@ function cleanMhchem(tex) {
         .replace(/\\vphantom\{[^{}]*\}/g, "")
         .replace(/\\smash\[[a-z]\]\{([^{}]*)\}/g, "$1")
         .replace(/\\smash\{([^{}]*)\}/g, "$1")
-        .replace(/\\tripledash/g, "鈮?)
+        .replace(/\\tripledash/g, "≡")
         .replace(/\\bond\{([^{}]*)\}/g, (_, kind) => bondChar(kind))
         .replace(/\\dbond/g, "=")
-        .replace(/\\tbond/g, "鈮?)
+        .replace(/\\tbond/g, "≡")
         .replace(/\\sbond/g, "-")
-        .replace(/~+/g, "\\ ")));
+        .replace(/~+/g, "\\ ");
 }
 function markChem(nodes) {
     return nodes.map((node) => {
@@ -282,7 +282,7 @@ class Parser {
                         if (name === "pu") {
                             // Word's UnicodeMath turns "m/s" into a stacked fraction; use a
                             // division slash glyph so units stay on one line.
-                            tex = tex.replace(/\//g, "鈭?););
+                            tex = tex.replace(/\//g, "∕");
                         }
                         return { type: "group", body: markChem(parseLatex(tex)) };
                     }
@@ -353,15 +353,13 @@ class Parser {
                 this.readRawGroup();
                 return null;
             case "bra": {
-                return { type: "delim", begin: "鉄?, end: " | ", body: this.parseArg() };
-                };
+                return { type: "delim", begin: "⟨", end: "|", body: this.parseArg() };
             }
             case "ket": {
-                return { type: "delim", begin: "|", end: "鉄?, body: this.parseArg() };
-                };
+                return { type: "delim", begin: "|", end: "⟩", body: this.parseArg() };
             }
             case "braket": {
-                return { type: "delim", begin: "鉄?, end: ", 鉄, body: this.parseArg() };
+                return { type: "delim", begin: "⟨", end: "⟩", body: this.parseArg() };
             }
             case "ce":
             case "pu": {
@@ -396,52 +394,51 @@ class Parser {
             case "}":
                 return { type: "run", text: name };
             case "|":
-                return { type: "run", text: "鈥? };,
-                    default: ,
-                    break: 
-                };
-                if (NARY[name]) {
-                    const spec = NARY[name];
-                    let sub;
-                    let sup;
-                    while (this.src[this.pos] === "_" || this.src[this.pos] === "^") {
-                        const kind = this.src[this.pos];
-                        this.pos++;
-                        const arg = this.parseArg();
-                        if (kind === "_")
-                            sub = arg;
-                        else
-                            sup = arg;
-                    }
-                    return {
-                        type: "nary",
-                        chr: spec.chr,
-                        sub,
-                        sup,
-                        body: this.parseNaryBody(),
-                        limLoc: spec.limLoc,
-                    };
-                }
-                if (name === "lim") {
-                    let sub;
-                    if (this.src[this.pos] === "_") {
-                        this.pos++;
-                        sub = this.parseArg();
-                    }
-                    return { type: "func", name: "lim", sub, body: this.parseNaryBody() };
-                }
-                if (FUNCTIONS.has(name)) {
-                    return { type: "run", text: name, style: "upright" };
-                }
-                if (SYMBOLS[name] !== undefined) {
-                    return { type: "run", text: SYMBOLS[name] };
-                }
-                if (RELATION_ARROWS[name] !== undefined) {
-                    return { type: "run", text: RELATION_ARROWS[name] };
-                }
-                // Unknown macro: keep it visible so the author notices the typo.
-                return { type: "run", text: "\\" + name, style: "upright" };
+                return { type: "run", text: "‖" };
+            default:
+                break;
         }
+        if (NARY[name]) {
+            const spec = NARY[name];
+            let sub;
+            let sup;
+            while (this.src[this.pos] === "_" || this.src[this.pos] === "^") {
+                const kind = this.src[this.pos];
+                this.pos++;
+                const arg = this.parseArg();
+                if (kind === "_")
+                    sub = arg;
+                else
+                    sup = arg;
+            }
+            return {
+                type: "nary",
+                chr: spec.chr,
+                sub,
+                sup,
+                body: this.parseNaryBody(),
+                limLoc: spec.limLoc,
+            };
+        }
+        if (name === "lim") {
+            let sub;
+            if (this.src[this.pos] === "_") {
+                this.pos++;
+                sub = this.parseArg();
+            }
+            return { type: "func", name: "lim", sub, body: this.parseNaryBody() };
+        }
+        if (FUNCTIONS.has(name)) {
+            return { type: "run", text: name, style: "upright" };
+        }
+        if (SYMBOLS[name] !== undefined) {
+            return { type: "run", text: SYMBOLS[name] };
+        }
+        if (RELATION_ARROWS[name] !== undefined) {
+            return { type: "run", text: RELATION_ARROWS[name] };
+        }
+        // Unknown macro: keep it visible so the author notices the typo.
+        return { type: "run", text: "\\" + name, style: "upright" };
     }
     parseNot() {
         this.skipSpaces();
@@ -451,13 +448,13 @@ class Parser {
             const text = node && !Array.isArray(node) && node !== STOP ? node : null;
             if (text && text.type === "run") {
                 const map = {
-                    "鈭?: ": 鈭 ?  : , "=": "鈮?, ", 鈮: "鈮?, ", 鈯: "鈯?, ", 鈯: "鈯?, " > ": ", 鈮, "<": "鈮?,
+                    "∈": "∉", "=": "≠", "≡": "≢", "⊂": "⊄", "⊆": "⊈", ">": "≯", "<": "≮",
                 };
                 return { type: "run", text: map[text.text] ?? text.text };
             }
             this.pos = save;
         }
-        return { type: "run", text: "卢" };
+        return { type: "run", text: "¬" };
     }
     parseNaryBody() {
         const nodes = [];
@@ -633,7 +630,7 @@ class Parser {
             case "vmatrix":
                 return { type: "matrix", rows: wrapped, begin: "|", end: "|" };
             case "Vmatrix":
-                return { type: "matrix", rows: wrapped, begin: "鈥?, end: ", 鈥 };
+                return { type: "matrix", rows: wrapped, begin: "‖", end: "‖" };
             case "cases":
                 return { type: "matrix", rows: wrapped, begin: "{", end: "" };
             default:
@@ -677,11 +674,6 @@ function applyStyle(nodes, style) {
 }
 // ---------------------------------------------------------------- OMML output
 let chemistryFont = "Cambria Math";
-let mathFont = "Cambria Math";
-/** Font used for ordinary math runs (OMML w:rFonts). */
-export function setMathFont(font) {
-    mathFont = font && font.trim() ? font.trim() : "Cambria Math";
-}
 /** Font used for mhchem-style \pu{} / \ce{} text. */
 export function setChemistryFont(font) {
     chemistryFont = font && font.trim() ? font.trim() : "Cambria Math";
@@ -712,7 +704,7 @@ function runXml(text, style, chem) {
         default:
             break;
     }
-    const font = escapeXml(chem ? chemistryFont : mathFont);
+    const font = escapeXml(chem ? chemistryFont : "Cambria Math");
     const fonts = `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>`;
     return `<m:r>${rpr}${fonts}<m:t xml:space="preserve">${escapeXml(text)}</m:t></m:r>`;
 }
@@ -753,7 +745,7 @@ function emit(node) {
                 if (!(node.sub && node.sub.length) && !(node.sup && node.sup.length)) {
                     return base;
                 }
-                return (`<m:sSubSup><m:sSubSupPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="${escapeXml(mathFont)}" w:hAnsi="${escapeXml(mathFont)}"/><w:i/></w:rPr></m:ctrlPr></m:sSubSupPr>` +
+                return (`<m:sSubSup><m:sSubSupPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/><w:i/></w:rPr></m:ctrlPr></m:sSubSupPr>` +
                     `<m:e>${base}</m:e>` +
                     `<m:sub>${node.sub && node.sub.length ? toOmml(node.sub) : ""}</m:sub>` +
                     `<m:sup>${node.sup && node.sup.length ? toOmml(node.sup) : ""}</m:sup>` +
@@ -839,8 +831,8 @@ export function toUnicodeMath(nodes) {
     }
     return out.replace(/""/g, "");
 }
-const SUB_DIGITS = "鈧€鈧佲倐鈧冣倓鈧呪倖鈧団倛鈧?;;
-const SUP_DIGITS = "鈦奥孤猜斥伌鈦碘伓鈦封伕鈦?;;
+const SUB_DIGITS = "₀₁₂₃₄₅₆₇₈₉";
+const SUP_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 function toUnicodeScript(text, digits, plus, minus) {
     let out = "";
     for (const ch of text) {
@@ -917,14 +909,14 @@ function linearNode(node) {
         case "frac":
             return linearWrap(toUnicodeMath(node.num)) + "/" + linearWrap(toUnicodeMath(node.den));
         case "rad":
-            return "鈭?" + toUnicodeMath(node.body) + ")";
+            return "√(" + toUnicodeMath(node.body) + ")";
         case "script": {
             if (isChemNode(node)) {
                 // Chemistry: use Unicode sub/superscript glyphs as plain text so Word
                 // never shows the grouping braces.
                 const base = plainText(node.base);
-                const sub = node.sub ? toUnicodeScript(plainText(node.sub), SUB_DIGITS, "鈧?, ", 鈧 ?  : ) : "";
-                const sup = node.sup ? toUnicodeScript(plainText(node.sup), SUP_DIGITS, "鈦?, ", 鈦 ?  : ) : "";
+                const sub = node.sub ? toUnicodeScript(plainText(node.sub), SUB_DIGITS, "₊", "₋") : "";
+                const sup = node.sup ? toUnicodeScript(plainText(node.sup), SUP_DIGITS, "⁺", "⁻") : "";
                 const combined = base + sub + sup;
                 return /[A-Za-z]/.test(combined) ? '"' + combined + '"' : combined;
             }
@@ -951,9 +943,9 @@ function linearNode(node) {
             const rows = node.rows
                 .map((row) => row.map((cell) => toUnicodeMath(cell)).join("&"))
                 .join("@");
-            // Word builds a bracketless matrix from 鈻?...); wrap it in the original
+            // Word builds a bracketless matrix from ■(...); wrap it in the original
             // delimiters so inline matrices keep their parentheses/brackets.
-            return node.begin + "鈻?" + rows + ")" + node.end;
+            return node.begin + "■(" + rows + ")" + node.end;
         }
         case "func": {
             const sub = node.sub && node.sub.length ? "_" + linearWrap(toUnicodeMath(node.sub)) : "";
@@ -979,8 +971,12 @@ function htmlText(text) {
 function styledPreview(text, style) {
     if (!style || (style !== "double-struck" && style !== "script"))
         return text;
-    const doubleStruck = { C: "ℂ", H: "ℍ", N: "ℕ", P: "ℙ", Q: "ℚ", R: "ℝ", Z: "ℤ" };
-    const script = { B: "ℬ", E: "ℰ", F: "ℱ", H: "ℋ", I: "ℐ", L: "ℒ", M: "ℳ", R: "ℛ" };
+    const doubleStruck = {
+        C: "ℂ", H: "ℍ", N: "ℕ", P: "ℙ", Q: "ℚ", R: "ℝ", Z: "ℤ",
+    };
+    const script = {
+        B: "ℬ", E: "ℰ", F: "ℱ", H: "ℋ", I: "ℐ", L: "ℒ", M: "ℳ", R: "ℛ",
+    };
     let out = "";
     for (const ch of text) {
         const code = ch.codePointAt(0) ?? 0;
@@ -1019,7 +1015,7 @@ function htmlNode(node) {
             return `<span class="mf"><span class="mnum">${toHtml(node.num)}</span><span class="mden">${toHtml(node.den)}</span></span>`;
         case "rad": {
             const deg = node.deg && node.deg.length ? `<span class="mdeg">${toHtml(node.deg)}</span>` : "";
-            return `<span class="mrad">${deg}鈭?span class="mradbody">${toHtml(node.body)}</span></span>`;
+            return `<span class="mrad">${deg}√<span class="mradbody">${toHtml(node.body)}</span></span>`;
         }
         case "script": {
             const sup = node.sup && node.sup.length ? `<sup>${toHtml(node.sup)}</sup>` : "";
