@@ -134,8 +134,19 @@ input.addEventListener("input", () => {
   const inserted = value.length - prefix - suffix;
   adjustTabstops(prefix, removed, inserted);
   lastValue = value;
+
+  // Typing outside the active placeholder ends the snippet.
+  if (tabstops.length && !caretInTabstop()) {
+    tabstops = [];
+    tabIndex = -1;
+  }
+
   if (inserted > 0 && removed === 0) {
     if (!tryInstantExpand()) autoExpand();
+  }
+  if (!value) {
+    tabstops = [];
+    tabIndex = -1;
   }
   scheduleRender();
 });
@@ -165,12 +176,24 @@ function tryInstantExpand(): boolean {
   return true;
 }
 
-/** True while the caret sits inside a placeholder of the last expansion. */
+/** True while the caret sits inside the placeholder currently being edited. */
 function caretInTabstop(): boolean {
   if (!tabstops.length) return false;
+  const current = tabstops.find((tabstop) => tabstop.index === tabIndex);
+  if (!current) return false;
   const caret = input.selectionStart ?? 0;
-  return tabstops.some((tabstop) => caret >= tabstop.start && caret <= tabstop.end);
+  return caret >= current.start && caret <= current.end;
 }
+
+// Leaving the active placeholder ends the snippet: stale ranges must not block
+// later expansions.
+document.addEventListener("selectionchange", () => {
+  if (document.activeElement !== input || !tabstops.length) return;
+  if (!caretInTabstop()) {
+    tabstops = [];
+    tabIndex = -1;
+  }
+});
 
 /**
  * `1//2` → `\frac{1}{2}`: when `//` is typed right after a token, take that
@@ -327,14 +350,8 @@ async function insertAtSelection(latex: string, display: boolean): Promise<void>
 
   try {
     await Word.run(async (context: any) => {
-      const range = context.document.getSelection().insertFileFromBase64(base64, "Replace");
+      context.document.getSelection().insertFileFromBase64(base64, "Replace");
       await context.sync();
-      try {
-        range.getRange("End").select();
-        await context.sync();
-      } catch {
-        // Older hosts do not expose Range.getRange; leave the caret as is.
-      }
     });
     return;
   } catch (error) {

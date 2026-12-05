@@ -110,8 +110,6 @@ export function equationDocx(paragraphXml, display = false) {
     if (display) {
         body = body.replace("<w:p>", '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
     }
-    // A trailing space keeps the caret outside the equation after insertion.
-    body = body.replace(/<\/w:p>$/, '<w:r><w:t xml:space="preserve"> </w:t></w:r></w:p>');
     const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="${W_NS}" xmlns:m="${M_NS}"><w:body>${body}<w:sectPr/></w:body></w:document>`;
     return buildZip([
