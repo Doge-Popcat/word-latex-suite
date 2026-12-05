@@ -110,6 +110,9 @@ export function equationDocx(paragraphXml, display = false) {
     if (display) {
         body = body.replace("<w:p>", '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
     }
+    // An empty trailing paragraph gives the caret a place outside the math zone
+    // (and puts a display equation on its own line).
+    body += "<w:p/>";
     const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="${W_NS}" xmlns:m="${M_NS}"><w:body>${body}<w:sectPr/></w:body></w:document>`;
     return buildZip([

@@ -1,9 +1,9 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa56wkh";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa56wkh";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa56wkh";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa56wkh";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa5dy54";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa5dy54";
+import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa5dy54";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa5dy54";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
-const BUILD = "b28";
+const BUILD = "b29";
 const input = document.getElementById("input");
 const preview = document.getElementById("preview");
 const statusEl = document.getElementById("status");
@@ -335,16 +335,16 @@ async function insertAtSelection(latex, display) {
     try {
         await Word.run(async (context) => {
             const selection = context.document.getSelection();
-            selection.insertFileFromBase64(base64, "Replace");
+            const range = selection.insertFileFromBase64(base64, "Replace");
             await context.sync();
-            // Put the caret after the paragraph mark so it is outside the equation
-            // and normal typing works again.
+            // The inserted .docx ends with an empty paragraph, so the range end is
+            // outside the math zone (and on the line after a display equation).
             try {
-                selection.paragraphs.getFirst().getRange("End").select();
+                range.getRange("End").select();
                 await context.sync();
             }
             catch {
-                // Older hosts may not expose this; leave Word's default selection.
+                // Older hosts may not expose Range.getRange; leave the caret as is.
             }
         });
         return;
