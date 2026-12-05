@@ -186,9 +186,11 @@ export function expandAtCaret(
     if (!match) continue;
 
     // Never match inside an existing macro: "\oint" must not be re-expanded by
-    // "oint", "\iiint" not by "iint", "\cdot" not by "cdot", etc.
+    // "oint", "\iiint" not by "iint", "\cdot" not by "cdot", etc. Only command
+    // words (matches starting with a letter) need this check; symbol triggers
+    // such as "@b" are fine right after another macro ("\alpha@b").
     const matchStart = caret - match.length;
-    if (insideMacro(before, matchStart)) continue;
+    if (/^[A-Za-z]/.test(before.slice(matchStart)) && insideMacro(before, matchStart)) continue;
 
     if (
       !best ||

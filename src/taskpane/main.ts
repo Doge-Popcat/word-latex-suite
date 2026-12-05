@@ -62,17 +62,24 @@ function render(): void {
 const hostBridge: any =
   (window as any).chrome && (window as any).chrome.webview ? (window as any).chrome.webview : null;
 
+let applying = false;
+
 /** Replace the whole input while keeping the browser undo stack usable. */
 function replaceInput(text: string, caret: number): void {
   input.focus();
   input.setSelectionRange(0, input.value.length);
-  let inserted = false;
+  applying = true;
   try {
-    inserted = document.execCommand("insertText", false, text);
-  } catch {
-    inserted = false;
+    let inserted = false;
+    try {
+      inserted = document.execCommand("insertText", false, text);
+    } catch {
+      inserted = false;
+    }
+    if (!inserted) input.value = text;
+  } finally {
+    applying = false;
   }
-  if (!inserted) input.value = text;
   input.setSelectionRange(caret, caret);
 }
 
@@ -158,6 +165,10 @@ function adjustTabstops(editStart: number, removed: number, inserted: number): v
 
 input.addEventListener("input", () => {
   const value = input.value;
+  if (applying) {
+    lastValue = value;
+    return;
+  }
   let prefix = 0;
   while (prefix < lastValue.length && prefix < value.length && lastValue[prefix] === value[prefix]) {
     prefix++;
@@ -207,12 +218,6 @@ function tryInstantExpand(): boolean {
   if (!expansion || !isAutoSnippet(expansion.snippet)) return false;
 
   const start = expansion.matchStart;
-  const prev = start > 0 ? value[start - 1] : "";
-  // Only letter/digit triggers need a word boundary. Symbol triggers such as
-  // "@b" must also expand right after another macro ("\alpha@b").
-  const trigger = expansion.snippet.trigger;
-  const startsAlnum = typeof trigger === "string" && /^[A-Za-z0-9]/.test(trigger);
-  if (startsAlnum && prev && /[A-Za-z0-9]/.test(prev)) return false;
 
   // Do not expand a match that a longer literal trigger could still extend
   // (typing "iint" must not expand before the final "t" of "iiint").

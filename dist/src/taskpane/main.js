@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa859t1";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa859t1";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa859t1";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa859t1";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa8m37l";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa8m37l";
+import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa8m37l";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa8m37l";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
 const BUILD = "b32";
 const input = document.getElementById("input");
@@ -52,19 +52,26 @@ function render() {
     }
 }
 const hostBridge = window.chrome && window.chrome.webview ? window.chrome.webview : null;
+let applying = false;
 /** Replace the whole input while keeping the browser undo stack usable. */
 function replaceInput(text, caret) {
     input.focus();
     input.setSelectionRange(0, input.value.length);
-    let inserted = false;
+    applying = true;
     try {
-        inserted = document.execCommand("insertText", false, text);
+        let inserted = false;
+        try {
+            inserted = document.execCommand("insertText", false, text);
+        }
+        catch {
+            inserted = false;
+        }
+        if (!inserted)
+            input.value = text;
     }
-    catch {
-        inserted = false;
+    finally {
+        applying = false;
     }
-    if (!inserted)
-        input.value = text;
     input.setSelectionRange(caret, caret);
 }
 function selectTabstop(tabstop) {
@@ -144,6 +151,10 @@ function adjustTabstops(editStart, removed, inserted) {
 }
 input.addEventListener("input", () => {
     const value = input.value;
+    if (applying) {
+        lastValue = value;
+        return;
+    }
     let prefix = 0;
     while (prefix < lastValue.length && prefix < value.length && lastValue[prefix] === value[prefix]) {
         prefix++;
@@ -192,13 +203,6 @@ function tryInstantExpand() {
     if (!expansion || !isAutoSnippet(expansion.snippet))
         return false;
     const start = expansion.matchStart;
-    const prev = start > 0 ? value[start - 1] : "";
-    // Only letter/digit triggers need a word boundary. Symbol triggers such as
-    // "@b" must also expand right after another macro ("\alpha@b").
-    const trigger = expansion.snippet.trigger;
-    const startsAlnum = typeof trigger === "string" && /^[A-Za-z0-9]/.test(trigger);
-    if (startsAlnum && prev && /[A-Za-z0-9]/.test(prev))
-        return false;
     // Do not expand a match that a longer literal trigger could still extend
     // (typing "iint" must not expand before the final "t" of "iiint").
     const matched = value.slice(start, caret);

@@ -21,6 +21,7 @@ namespace WordLatexVsto
         private string pendingMode = "inline";
         private int pendingPosition;
         private bool pendingDisplay;
+        private bool pendingValid;
 
         private string displayTrigger = "dm";
         private string inlineTrigger = "mk";
@@ -51,14 +52,21 @@ namespace WordLatexVsto
 
                 host = new WebViewHost { Dock = DockStyle.Fill };
                 host.Message += OnHostMessage;
-                pane = this.CustomTaskPanes.Add(host, "LaTeX 鍏紡杈撳叆");
+                pane = this.CustomTaskPanes.Add(host, "LaTeX 公式输入");
                 pane.Width = 480;
                 pane.Visible = false;
-                // Plain HTTP avoids the self-signed certificate in the embedded browser.
-                host.Initialize("http://localhost:3001/src/taskpane/index.html?host=webview2&v=34");
+                host.Initialize("http://localhost:3001/src/taskpane/index.html?host=webview2&v=" + DateTime.Now.Ticks);
                 pane.VisibleChanged += delegate
                 {
-                    if (pane.Visible) host.UpdateBounds();
+                    if (pane.Visible)
+                    {
+                        host.UpdateBounds();
+                    }
+                    else
+                    {
+                        paneOpen = false;
+                        pendingValid = false;
+                    }
                 };
 
                 timer = new Timer { Interval = 150 };
@@ -149,6 +157,7 @@ namespace WordLatexVsto
 
                 pendingPosition = caret - length;
                 pendingDisplay = display;
+                pendingValid = true;
 
                 pane.Visible = true;
                 string openJson = "{\"type\":\"open\",\"mode\":\"" + (display ? "display" : "inline") + "\"}";
@@ -202,12 +211,15 @@ namespace WordLatexVsto
                 string latex = data.ContainsKey("latex") ? Convert.ToString(data["latex"]) : "";
                 string linear = data.ContainsKey("linear") ? Convert.ToString(data["linear"]) : LatexLinear.Convert(latex);
 
+                int position = pendingValid ? pendingPosition : Application.Selection.Start;
+                pendingValid = false;
+
                 paneOpen = false;
                 suppress = true;
                 try
                 {
                     pane.Visible = false;
-                    InsertFormula(docx, linear, display, pendingPosition);
+                    InsertFormula(docx, linear, display, position);
                 }
                 finally
                 {
@@ -224,7 +236,7 @@ namespace WordLatexVsto
         {
             Word.Document document = Application.ActiveDocument;
             Word.UndoRecord undo = Application.UndoRecord;
-            undo.StartCustomRecord("Word LaTeX 鍏紡");
+            undo.StartCustomRecord("Word LaTeX 公式");
             try
             {
                 if (!display && !string.IsNullOrWhiteSpace(linear))
@@ -251,29 +263,12 @@ namespace WordLatexVsto
                     Word.Range range = document.Range(position, position);
                     range.InsertFile(path, Type.Missing, Type.Missing, Type.Missing);
 
-                    // Fix the equation type and put the caret after its paragraph,
-                    // outside the math zone.
                     if (document.OMaths.Count > 0)
                     {
                         Word.OMath math = document.OMaths[document.OMaths.Count];
                         math.Type = display ? Word.WdOMathType.wdOMathDisplay : Word.WdOMathType.wdOMathInline;
-
-                        if (display)
-                        {
-                            Word.Range paragraph = math.Range.Paragraphs[1].Range;
-                            Application.Selection.SetRange(paragraph.End, paragraph.End);
-                        }
-                        else
-                        {
-                            // InsertFile is block-level: drop the paragraph mark
-                            // before the equation so it joins the current line.
-                            Word.Range equationParagraph = math.Range.Paragraphs[1].Range;
-                            if (equationParagraph.Start > 0)
-                            {
-                                document.Range(equationParagraph.Start - 1, equationParagraph.Start).Delete();
-                            }
-                            Application.Selection.SetRange(math.Range.End, math.Range.End);
-                        }
+                        Word.Range paragraph = math.Range.Paragraphs[1].Range;
+                        Application.Selection.SetRange(paragraph.End, paragraph.End);
                     }
                 }
                 else if (!string.IsNullOrWhiteSpace(linear))
@@ -291,8 +286,6 @@ namespace WordLatexVsto
                 {
                     Application.ActiveWindow.Activate();
                     Application.ScreenRefresh();
-                    // The hidden WebView2 pane can keep keyboard focus; push it
-                    // back to the document window.
                     IntPtr hwnd = (IntPtr)Application.ActiveWindow.Hwnd;
                     SetForegroundWindow(hwnd);
                     SetFocus(hwnd);
@@ -318,4 +311,3 @@ namespace WordLatexVsto
         }
     }
 }
-
