@@ -10,6 +10,7 @@ const port = Number(process.env.PORT ?? process.argv[2] ?? 3000);
 const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".png": "image/png",
@@ -45,4 +46,5 @@ const server = http.createServer((req, res) => {
 server.listen(port, () => {
   console.log(`LaTeX Suite pane: http://localhost:${port}/src/taskpane/index.html`);
 });
+
 

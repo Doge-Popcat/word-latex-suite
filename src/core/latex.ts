@@ -4,6 +4,78 @@ import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js";
 
 const STOP = Symbol("stop");
 
+// ---------------------------------------------------------------- mhchem
+
+let mhchemParser: any = null;
+
+/** Load the vendored mhchem parser (browser/Node ESM). Safe to call twice. */
+export async function loadMhchem(): Promise<void> {
+  if (mhchemParser) return;
+  try {
+    // @ts-ignore vendored at runtime (dist/vendor), not part of the TS project
+    const mod: any = await import("../../vendor/mhchemParser.mjs");
+    mhchemParser = mod.mhchemParser ?? mod.default ?? null;
+  } catch {
+    mhchemParser = null;
+  }
+}
+
+/** Remove mhchem's zero-width helpers so the generic parser can read the TeX. */
+function cleanMhchem(tex: string): string {
+  return tex
+    .replace(/\\vphantom\{[^{}]*\}/g, "")
+    .replace(/\\smash\[[a-z]\]\{([^{}]*)\}/g, "$1")
+    .replace(/\\smash\{([^{}]*)\}/g, "$1")
+    .replace(/~+/g, "\\ ");
+}
+
+function markChem(nodes: MathNode[]): MathNode[] {
+  return nodes.map((node) => {
+    switch (node.type) {
+      case "run":
+        // Keep pure punctuation/operator runs as math so they do not merge
+        // into the surrounding chemistry text.
+        return /[A-Za-z0-9]/.test(node.text) ? { ...node, chem: true } : node;
+      case "group":
+        return { type: "group", body: markChem(node.body) };
+      case "frac":
+        return { ...node, num: markChem(node.num), den: markChem(node.den) };
+      case "rad":
+        return { ...node, deg: node.deg ? markChem(node.deg) : undefined, body: markChem(node.body) };
+      case "script":
+        return {
+          ...node,
+          base: markChem(node.base),
+          sub: node.sub ? markChem(node.sub) : undefined,
+          sup: node.sup ? markChem(node.sup) : undefined,
+        };
+      case "nary":
+        return {
+          ...node,
+          sub: node.sub ? markChem(node.sub) : undefined,
+          sup: node.sup ? markChem(node.sup) : undefined,
+          body: markChem(node.body),
+        };
+      case "delim":
+        return { ...node, body: markChem(node.body) };
+      case "matrix":
+        return { ...node, rows: node.rows.map((row) => row.map((cell) => markChem(cell))) };
+      case "func":
+        return {
+          ...node,
+          sub: node.sub ? markChem(node.sub) : undefined,
+          body: markChem(node.body),
+        };
+      case "acc":
+        return { ...node, body: markChem(node.body) };
+      case "bar":
+        return { ...node, body: markChem(node.body) };
+      default:
+        return node;
+    }
+  });
+}
+
 /** Parse a LaTeX fragment into an AST. */
 export function parseLatex(src: string): MathNode[] {
   return new Parser(src).parseAll();
@@ -126,8 +198,16 @@ class Parser {
       }
       case "pu":
       case "ce": {
-        // mhchem-style chemistry: keep the content as upright text.
+        // mhchem-style chemistry: let the parser add subscripts/charges/units.
         const raw = this.readRawGroup();
+        if (mhchemParser) {
+          try {
+            const tex = cleanMhchem(mhchemParser.toTex(raw, name === "ce" ? "ce" : "pu"));
+            return { type: "group", body: markChem(parseLatex(tex)) };
+          } catch {
+            /* fall through to plain text */
+          }
+        }
         return { type: "run", text: raw.replace(/\\ /g, " "), style: "text", chem: true };
       }
       case "mathrm":
@@ -631,6 +711,82 @@ export function wrapPackage(paragraphXml: string): string {
 /** Convenience: LaTeX -> WordprocessingML fragment. */
 export function latexToOoxml(latex: string, display: boolean): string {
   return toOoxml(parseLatex(latex), display);
+}
+
+// ---------------------------------------------------------------- UnicodeMath
+
+/** UnicodeMath (linear) form, used by the native add-in's inline insertion. */
+export function toUnicodeMath(nodes: MathNode[]): string {
+  return mergeTextRuns(nodes).map(linearNode).join("");
+}
+
+function isTextRun(node: MathNode): node is Extract<MathNode, { type: "run" }> {
+  return node.type === "run" && (node.chem === true || node.style === "text");
+}
+
+function mergeTextRuns(nodes: MathNode[]): MathNode[] {
+  const out: MathNode[] = [];
+  for (const node of nodes) {
+    const last = out[out.length - 1];
+    if (isTextRun(node) && last && isTextRun(last)) {
+      out[out.length - 1] = { ...last, text: last.text + node.text };
+      continue;
+    }
+    out.push(node);
+  }
+  return out;
+}
+
+function linearWrap(value: string): string {
+  return value.length <= 1 ? value : "(" + value + ")";
+}
+
+function linearText(text: string): string {
+  if (!/[A-Za-z\s]/.test(text)) return text;
+  return '"' + text.replace(/"/g, "") + '"';
+}
+
+function linearNode(node: MathNode): string {
+  switch (node.type) {
+    case "run":
+      if (node.chem || node.style === "text") return linearText(node.text);
+      return node.text;
+    case "group":
+      return toUnicodeMath(node.body);
+    case "frac":
+      return linearWrap(toUnicodeMath(node.num)) + "/" + linearWrap(toUnicodeMath(node.den));
+    case "rad":
+      return "√(" + toUnicodeMath(node.body) + ")";
+    case "script": {
+      const base = toUnicodeMath(node.base);
+      const sub = node.sub && node.sub.length ? "_" + linearWrap(toUnicodeMath(node.sub)) : "";
+      const sup = node.sup && node.sup.length ? "^" + linearWrap(toUnicodeMath(node.sup)) : "";
+      return base + sub + sup;
+    }
+    case "nary": {
+      const sub = node.sub && node.sub.length ? "_" + linearWrap(toUnicodeMath(node.sub)) : "";
+      const sup = node.sup && node.sup.length ? "^" + linearWrap(toUnicodeMath(node.sup)) : "";
+      return node.chr + sub + sup + " " + toUnicodeMath(node.body);
+    }
+    case "delim":
+      return node.begin + toUnicodeMath(node.body) + node.end;
+    case "matrix": {
+      const rows = node.rows
+        .map((row) => row.map((cell) => toUnicodeMath(cell)).join("&"))
+        .join("@");
+      return "■(" + rows + ")";
+    }
+    case "func": {
+      const sub = node.sub && node.sub.length ? "_" + linearWrap(toUnicodeMath(node.sub)) : "";
+      return node.name + sub + "(" + toUnicodeMath(node.body) + ")";
+    }
+    case "acc":
+      return toUnicodeMath(node.body) + node.chr;
+    case "bar":
+      return toUnicodeMath(node.body);
+    default:
+      return "";
+  }
 }
 
 // ---------------------------------------------------------------- HTML preview

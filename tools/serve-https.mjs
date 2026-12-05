@@ -13,6 +13,7 @@ const certDir = path.join(os.homedir(), ".office-addin-dev-certs");
 const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".png": "image/png",
@@ -82,4 +83,5 @@ const server = https.createServer(options, async (req, res) => {
 server.listen(port, () => {
   console.log(`HTTPS pane: https://localhost:${port}/src/taskpane/index.html`);
 });
+
 

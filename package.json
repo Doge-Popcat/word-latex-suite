@@ -16,5 +16,8 @@
     "office-addin-debugging": "^7.0.1",
     "office-addin-dev-certs": "^3.0.1",
     "typescript": "^5.6.3"
+  },
+  "dependencies": {
+    "mhchemparser": "^4.2.1"
   }
 }

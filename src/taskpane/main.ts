@@ -1,9 +1,17 @@
 import { DEFAULT_SNIPPETS } from "../core/default-snippets.js";
 import { expandAtCaret, nextTabstop, sortSnippets, type Tabstop } from "../core/snippet.js";
-import { parseLatex, setChemistryFont, toHtml, toWordFragment } from "../core/latex.js";
+import {
+  loadMhchem,
+  parseLatex,
+  setChemistryFont,
+  toHtml,
+  toUnicodeMath,
+  toWordFragment,
+} from "../core/latex.js";
 import { bytesToBase64, equationDocx } from "../core/docx.js";
 
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
+void loadMhchem();
 
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
 const BUILD = "b32";
@@ -497,7 +505,8 @@ async function insertEquation(target: Mode): Promise<void> {
       const display = target === "display";
       const fragment = toWordFragment(parseLatex(latex), display);
       const base64 = bytesToBase64(equationDocx(fragment, display));
-      hostBridge.postMessage({ type: "insert", latex, display, docx: base64 });
+      const linear = toUnicodeMath(parseLatex(latex));
+      hostBridge.postMessage({ type: "insert", latex, linear, display, docx: base64 });
       input.value = "";
       lastValue = "";
       tabstops = [];

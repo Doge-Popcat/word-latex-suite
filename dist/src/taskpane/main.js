@@ -1,8 +1,9 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa9p8ny";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa9p8ny";
-import { parseLatex, setChemistryFont, toHtml, toWordFragment } from "../core/latex.js?v=mxa9p8ny";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa9p8ny";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa9wx39";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa9wx39";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxa9wx39";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa9wx39";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
+void loadMhchem();
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
 const BUILD = "b32";
 const input = document.getElementById("input");
@@ -471,7 +472,8 @@ async function insertEquation(target) {
             const display = target === "display";
             const fragment = toWordFragment(parseLatex(latex), display);
             const base64 = bytesToBase64(equationDocx(fragment, display));
-            hostBridge.postMessage({ type: "insert", latex, display, docx: base64 });
+            const linear = toUnicodeMath(parseLatex(latex));
+            hostBridge.postMessage({ type: "insert", latex, linear, display, docx: base64 });
             input.value = "";
             lastValue = "";
             tabstops = [];

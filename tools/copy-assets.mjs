@@ -31,3 +31,9 @@ if (fs.existsSync(iconDir)) {
 }
 
 console.log("Copied static assets to dist/");
+
+// Vendor the mhchem parser (ESM) for \ce / \pu chemistry.
+const vendorOut = path.join(root, "dist", "vendor");
+fs.mkdirSync(vendorOut, { recursive: true });
+const mhchem = path.join(root, "node_modules", "mhchemparser", "esm", "mhchemParser.js");
+if (fs.existsSync(mhchem)) fs.copyFileSync(mhchem, path.join(vendorOut, "mhchemParser.mjs"));

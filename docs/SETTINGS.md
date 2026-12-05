@@ -74,3 +74,17 @@ const INSTANT_EXCEPTIONS = new Set<string>(["par", "paab"]);
 
 \ce{H2O} / \pu{1.0e-3} 的内容按原样保留（不再触发上下标等简写），
 行间公式通过 OMML 的 w:rFonts 指定字体，行内公式在插入后设置公式范围字体。
+
+### 自动下标 / 电荷 / 单位
+
+面板内置了 **mhchem 官方解析器**（mhchemparser 4.2.1，Apache-2.0，已 vendor 到 dist/vendor/）：
+
+- `\ce{H2O}` → H₂O（自动下标）
+- `\ce{Fe^3+}` → Fe³⁺（电荷上标）
+- `\ce{CuSO4.5H2O}` → CuSO₄·5H₂O
+- `\ce{A <=> B}` → 可逆箭头
+- `\pu{1.0e-3}` → 1.0×10⁻³
+
+字体仍按 chemistryFont 设置；内容按正体排版。
+行间公式（docx/OMML）完全按 mhchem 结果生成；行内公式使用 UnicodeMath 近似，
+极少数复杂单位可能被简化。
