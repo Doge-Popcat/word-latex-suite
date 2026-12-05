@@ -601,3 +601,13 @@ code {
   padding: 10px 14px;
   border-top: 1px solid var(--border, #ddd);
 }
+
+.modes {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.mode {
+  padding: 4px 8px;
+  font-size: 12px;
+}

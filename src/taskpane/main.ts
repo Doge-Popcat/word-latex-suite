@@ -119,7 +119,7 @@ function render(): void {
   try {
     preview.innerHTML = toHtml(parseLatex(latex));
   } catch (error) {
-    preview.textContent = "瑙ｆ瀽澶辫触";
+    preview.textContent = "解析失败";
     console.error(error);
   }
 }

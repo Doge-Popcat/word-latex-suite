@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxacucuu";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxacucuu";
-import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxacucuu";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxacucuu";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxacwm7e";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxacwm7e";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxacwm7e";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxacwm7e";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 function triggerToString(trigger) {
@@ -100,7 +100,7 @@ function render() {
         preview.innerHTML = toHtml(parseLatex(latex));
     }
     catch (error) {
-        preview.textContent = "瑙ｆ瀽澶辫触";
+        preview.textContent = "解析失败";
         console.error(error);
     }
 }
