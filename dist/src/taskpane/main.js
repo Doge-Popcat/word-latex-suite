@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxab8y4a";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxab8y4a";
-import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxab8y4a";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxab8y4a";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxabecq4";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxabecq4";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxabecq4";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxabecq4";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
@@ -137,6 +137,10 @@ function isAutoSnippet(snippet) {
         return false;
     return true;
 }
+/** Bond shorthands (--1, --2, ...) are only valid inside \ce{}/\pu{}. */
+function isBondTrigger(snippet) {
+    return typeof snippet.trigger === "string" && snippet.trigger.startsWith("--");
+}
 /** True while the caret is inside \ce{...} or \pu{...} (mhchem keeps raw text). */
 function insideChem(value, caret) {
     const before = value.slice(0, caret);
@@ -223,12 +227,11 @@ function tryInstantExpand() {
     const expansion = expandAtCaret(value, caret, snippets);
     if (!expansion || !isAutoSnippet(expansion.snippet))
         return false;
-    // Inside \ce{}/\pu{} only the bond shorthands (--1, --2, ...) may expand.
-    if (insideChem(value, caret)) {
-        const trigger = expansion.snippet.trigger;
-        if (typeof trigger !== "string" || !trigger.startsWith("--"))
-            return false;
-    }
+    // Bond shorthands (--1, --2, ...) only work inside \ce{}/\pu{}; every other
+    // snippet only works outside a chemistry group.
+    const bond = isBondTrigger(expansion.snippet);
+    if (insideChem(value, caret) !== bond)
+        return false;
     const start = expansion.matchStart;
     // Do not expand a match that a longer literal trigger could still extend
     // (typing "iint" must not expand before the final "t" of "iiint").
@@ -305,14 +308,14 @@ function autoExpand() {
     if (last === " ") {
         const before = value.slice(0, caret - 1);
         const expansion = expandAtCaret(before, before.length, snippets);
-        if (expansion && isAutoSnippet(expansion.snippet)) {
+        if (expansion && isAutoSnippet(expansion.snippet) && !isBondTrigger(expansion.snippet)) {
             applyExpansion(expansion, value.slice(caret));
             return;
         }
     }
     if (/^[^A-Za-z0-9\s]$/.test(last)) {
         const expansion = expandAtCaret(value, caret, snippets);
-        if (expansion && isAutoSnippet(expansion.snippet)) {
+        if (expansion && isAutoSnippet(expansion.snippet) && !isBondTrigger(expansion.snippet)) {
             const trigger = expansion.snippet.trigger;
             if (typeof trigger === "string" && trigger.endsWith(last)) {
                 applyExpansion(expansion);
@@ -342,7 +345,7 @@ input.addEventListener("keydown", (event) => {
         if (tryFractionSugar())
             return;
         const expansion = expandAtCaret(input.value, caret, snippets);
-        if (expansion) {
+        if (expansion && !isBondTrigger(expansion.snippet) && !insideChem(input.value, caret)) {
             applyExpansion(expansion);
             return;
         }
