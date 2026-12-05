@@ -4,7 +4,7 @@ import { parseLatex, toHtml, toWordFragment } from "../core/latex.js";
 import { bytesToBase64, equationDocx } from "../core/docx.js";
 
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
-const BUILD = "b27";
+const BUILD = "b28";
 
 const input = document.getElementById("input") as HTMLTextAreaElement;
 const preview = document.getElementById("preview") as HTMLElement;
@@ -100,9 +100,9 @@ function applyExpansion(expansion: ReturnType<typeof expandAtCaret>, suffix = ""
 
 /** Snippets with the `A` option (or an action) expand without pressing Tab. */
 function isAutoSnippet(snippet: { options?: string; action?: string }): boolean {
-  // The pane is a dedicated math input, so every snippet expands immediately;
-  // the `A` option from LaTeX Suite is treated as always on.
-  return true;
+  // Fragments without `A` (par, paab, ...) stay Tab-only so they do not fire
+  // while typing words such as "para".
+  return Boolean(snippet.action) || (snippet.options ?? "").includes("A");
 }
 
 function adjustTabstops(editStart: number, removed: number, inserted: number): void {

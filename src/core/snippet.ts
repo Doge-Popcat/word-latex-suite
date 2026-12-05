@@ -159,6 +159,17 @@ export function buildReplacement(
   return { text: out, tabstops };
 }
 
+/**
+ * True when `start` sits inside a LaTeX control word, e.g. the "iint" inside
+ * "\iiint" or the "oint" inside "\oint". Walking back over letters until a
+ * backslash catches all of these.
+ */
+function insideMacro(text: string, start: number): boolean {
+  let i = start - 1;
+  while (i >= 0 && /[A-Za-z]/.test(text[i])) i--;
+  return i >= 0 && text[i] === "\\";
+}
+
 /** Find and expand the snippet that ends at `caret`, if any. */
 export function expandAtCaret(
   input: string,
@@ -174,16 +185,10 @@ export function expandAtCaret(
     const match = matchSnippet(def, before);
     if (!match) continue;
 
-    // Never match in the middle of an existing macro: "\oint" must not be
-    // re-expanded by the "oint" trigger, "\cdot" not by "cdot", etc.
+    // Never match inside an existing macro: "\oint" must not be re-expanded by
+    // "oint", "\iiint" not by "iint", "\cdot" not by "cdot", etc.
     const matchStart = caret - match.length;
-    if (
-      matchStart > 0 &&
-      before[matchStart - 1] === "\\" &&
-      !before.slice(matchStart).startsWith("\\")
-    ) {
-      continue;
-    }
+    if (insideMacro(before, matchStart)) continue;
 
     if (
       !best ||

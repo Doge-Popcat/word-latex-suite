@@ -1,9 +1,9 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa525bm";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa525bm";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa525bm";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa525bm";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa56wkh";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa56wkh";
+import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa56wkh";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa56wkh";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
-const BUILD = "b27";
+const BUILD = "b28";
 const input = document.getElementById("input");
 const preview = document.getElementById("preview");
 const statusEl = document.getElementById("status");
@@ -87,9 +87,9 @@ function applyExpansion(expansion, suffix = "") {
 }
 /** Snippets with the `A` option (or an action) expand without pressing Tab. */
 function isAutoSnippet(snippet) {
-    // The pane is a dedicated math input, so every snippet expands immediately;
-    // the `A` option from LaTeX Suite is treated as always on.
-    return true;
+    // Fragments without `A` (par, paab, ...) stay Tab-only so they do not fire
+    // while typing words such as "para".
+    return Boolean(snippet.action) || (snippet.options ?? "").includes("A");
 }
 function adjustTabstops(editStart, removed, inserted) {
     if (!tabstops.length)
