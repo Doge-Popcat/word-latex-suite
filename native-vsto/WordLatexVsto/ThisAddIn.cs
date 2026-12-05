@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -393,6 +393,33 @@ namespace WordLatexVsto
                     toolbarConvert.Click += OnToolbarConvert;
                 }
                 Log("toolbar ok");
+
+                // Also put a button on the Quick Access Toolbar so the pane is
+                // easy to find next to the ribbon.
+                try
+                {
+                    Office.CommandBar qat = null;
+                    foreach (Office.CommandBar cb in Application.CommandBars)
+                    {
+                        if (cb.Name.IndexOf("访问") >= 0 || cb.Name.IndexOf("Quick") >= 0) Log("cbar: " + cb.Name);
+                    }
+                    foreach (string qatName in new string[] { "Quick Access Toolbar", "快速访问工具栏" })
+                    {
+                        try { qat = Application.CommandBars[qatName]; break; } catch { }
+                    }
+                    if (qat != null) {
+                    Office.CommandBarButton qatOpen = (Office.CommandBarButton)qat.Controls.Add(
+                        Office.MsoControlType.msoControlButton, Type.Missing, Type.Missing, Type.Missing, false);
+                    qatOpen.Caption = "LaTeX 公式输入";
+                    qatOpen.Tag = "open-qat";
+                    qatOpen.Click += OnToolbarOpen;
+                    Log("qat ok");
+                    }
+                }
+                catch (Exception qatEx)
+                {
+                    Log("qat: " + qatEx);
+                }
             }
             catch (Exception ex)
             {
@@ -475,5 +502,8 @@ namespace WordLatexVsto
         }
     }
 }
+
+
+
 
 
