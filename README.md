@@ -1,5 +1,7 @@
 # Word LaTeX Suite
 
+[English](README.en.md) | 中文
+
 把 Obsidian/LaTeX Suite 的简写体验带进 Microsoft Word：在正文里输入 `mk` / `dm` 打开公式面板，用简写快速写公式，插入的是 Word 原生公式（可继续编辑、可 Ctrl+Z），化学式、单位、矩阵、Markdown 行内格式都能用。
 
 > 目前面向 Windows + Microsoft Word（VSTO 加载项 + WebView2 面板），中文界面。
