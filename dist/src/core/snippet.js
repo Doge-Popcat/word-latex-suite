@@ -151,13 +151,28 @@ export function expandAtCaret(input, caret, defs) {
     const action = def.action;
     if (action) {
         const text = input.slice(0, start) + input.slice(caret);
-        return { text, caret: start, tabstops: [], action, snippet: def };
+        return {
+            text,
+            caret: start,
+            tabstops: [],
+            matchStart: start,
+            matchLength: match.length,
+            action,
+            snippet: def,
+        };
     }
     const { text: replacement, tabstops } = buildReplacement(def.replacement, match.captures);
     const text = input.slice(0, start) + replacement + input.slice(caret);
     const shifted = tabstops.map((t) => ({ ...t, start: t.start + start, end: t.end + start }));
     const caretOut = shifted.length ? shifted[0].start : start + replacement.length;
-    return { text, caret: caretOut, tabstops: shifted, snippet: def };
+    return {
+        text,
+        caret: caretOut,
+        tabstops: shifted,
+        matchStart: start,
+        matchLength: match.length,
+        snippet: def,
+    };
 }
 /** Move to the next (or previous) tabstop group. */
 export function nextTabstop(tabstops, currentIndex, backwards = false) {

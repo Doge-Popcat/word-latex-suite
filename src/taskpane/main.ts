@@ -4,7 +4,7 @@ import { parseLatex, toHtml, toWordFragment } from "../core/latex.js";
 import { bytesToBase64, equationDocx } from "../core/docx.js";
 
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
-const BUILD = "b26";
+const BUILD = "b27";
 
 const input = document.getElementById("input") as HTMLTextAreaElement;
 const preview = document.getElementById("preview") as HTMLElement;
@@ -100,7 +100,9 @@ function applyExpansion(expansion: ReturnType<typeof expandAtCaret>, suffix = ""
 
 /** Snippets with the `A` option (or an action) expand without pressing Tab. */
 function isAutoSnippet(snippet: { options?: string; action?: string }): boolean {
-  return Boolean(snippet.action) || (snippet.options ?? "").includes("A");
+  // The pane is a dedicated math input, so every snippet expands immediately;
+  // the `A` option from LaTeX Suite is treated as always on.
+  return true;
 }
 
 function adjustTabstops(editStart: number, removed: number, inserted: number): void {
@@ -166,12 +168,21 @@ function tryInstantExpand(): boolean {
 
   const expansion = expandAtCaret(value, caret, snippets);
   if (!expansion || !isAutoSnippet(expansion.snippet)) return false;
-  const trigger = expansion.snippet.trigger;
-  if (typeof trigger !== "string") return false;
 
-  const start = caret - trigger.length;
+  const start = expansion.matchStart;
   const prev = start > 0 ? value[start - 1] : "";
   if (prev && /[A-Za-z0-9]/.test(prev)) return false;
+
+  // Do not expand a match that a longer literal trigger could still extend
+  // (typing "iint" must not expand before the final "t" of "iiint").
+  const matched = value.slice(start, caret);
+  const extendable = snippets.some(
+    (snippet) =>
+      typeof snippet.trigger === "string" &&
+      snippet.trigger.length > matched.length &&
+      snippet.trigger.startsWith(matched),
+  );
+  if (extendable) return false;
 
   applyExpansion(expansion);
   return true;
@@ -432,13 +443,16 @@ async function convertSelection(): Promise<void> {
 
 // ---------------------------------------------------------------- bootstrap
 
-setStatus(`${snippets.length} 条片段已载入 · b26（空格 / Tab 展开）`);
+const selfTest = expandAtCaret("iiint", 5, snippets)?.text ?? "无";
+const readyStatus = `${snippets.length} 条片段 · ${BUILD} · 自检 iiint→${selfTest}`;
+
+setStatus(readyStatus);
 
 if (typeof Office !== "undefined") {
   Office.onReady((info: any) => {
     if (info && info.host === Office.HostType.Word) {
       officeReady = true;
-      setStatus(`${snippets.length} 条片段已载入 · b26（空格 / Tab 展开）`);
+      setStatus(readyStatus);
     } else {
       setStatus("浏览器预览模式：插入功能需在 Word 中运行");
     }
