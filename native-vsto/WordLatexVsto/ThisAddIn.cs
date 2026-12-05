@@ -55,6 +55,7 @@ namespace WordLatexVsto
                 LoadConfig();
 
                 host = new WebViewHost { Dock = DockStyle.Fill };
+                host.Message += OnHostMessage;
                 pane = this.CustomTaskPanes.Add(host, "LaTeX 公式输入");
                 pane.Width = 480;
                 pane.Visible = false;

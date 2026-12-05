@@ -578,12 +578,7 @@ async function insertAtSelection(latex: string, display: boolean): Promise<void>
     await context.sync();
   });
 }
-
 async function insertEquation(target: Mode): Promise<void> {
-  if (!enabled) {
-    setStatus("插件已关闭，请在「设置」中启用");
-    return;
-  }
   if (!officeReady && !hostBridge) {
     setStatus("请在 Word 中打开此加载项后再插入", true);
     return;
@@ -745,9 +740,8 @@ function closeSettings(): void {
 }
 
 function applyEnabledState(): void {
-  input.disabled = !enabled;
-  insertBtn.disabled = !enabled;
-  if (!enabled) setStatus("插件已关闭，可在「设置」中重新启用");
+  // 插件开关只控制简写展开，手动插入始终可用
+  if (!enabled) setStatus("插件已关闭：简写不会展开，仍可手动插入");
 }
 
 document.getElementById("settings-open")?.addEventListener("click", openSettings);

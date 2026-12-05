@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxad3zts";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxad3zts";
-import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxad3zts";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxad3zts";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxadppks";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxadppks";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxadppks";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxadppks";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 function triggerToString(trigger) {
@@ -546,10 +546,6 @@ async function insertAtSelection(latex, display) {
     });
 }
 async function insertEquation(target) {
-    if (!enabled) {
-        setStatus("插件已关闭，请在「设置」中启用");
-        return;
-    }
     if (!officeReady && !hostBridge) {
         setStatus("请在 Word 中打开此加载项后再插入", true);
         return;
@@ -695,10 +691,9 @@ function closeSettings() {
     settingsEl.classList.add("hidden");
 }
 function applyEnabledState() {
-    input.disabled = !enabled;
-    insertBtn.disabled = !enabled;
+    // 插件开关只控制简写展开，手动插入始终可用
     if (!enabled)
-        setStatus("插件已关闭，可在「设置」中重新启用");
+        setStatus("插件已关闭：简写不会展开，仍可手动插入");
 }
 document.getElementById("settings-open")?.addEventListener("click", openSettings);
 document.getElementById("settings-close")?.addEventListener("click", closeSettings);
