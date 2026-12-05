@@ -1,4 +1,4 @@
-﻿import { DEFAULT_SNIPPETS } from "../core/default-snippets.js";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js";
 import { expandAtCaret, nextTabstop, sortSnippets, type Tabstop } from "../core/snippet.js";
 import {
   loadMhchem,
@@ -425,7 +425,11 @@ function autoExpand(): void {
     const expansion = expandAtCaret(value, caret, snippets);
     if (expansion && !isBondTrigger(expansion.snippet)) {
       const trigger = expansion.snippet.trigger;
-      if (typeof trigger === "string" && trigger.endsWith(last)) {
+      if (
+        typeof trigger === "string" &&
+        trigger.endsWith(last) &&
+        !INSTANT_EXCEPTIONS.has(trigger)
+      ) {
         applyExpansion(expansion);
       }
     }

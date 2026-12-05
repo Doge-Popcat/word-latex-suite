@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxadyt5q";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxadyt5q";
-import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxadyt5q";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxadyt5q";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxae2f1y";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxae2f1y";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxae2f1y";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxae2f1y";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 function triggerToString(trigger) {
@@ -398,7 +398,9 @@ function autoExpand() {
         const expansion = expandAtCaret(value, caret, snippets);
         if (expansion && !isBondTrigger(expansion.snippet)) {
             const trigger = expansion.snippet.trigger;
-            if (typeof trigger === "string" && trigger.endsWith(last)) {
+            if (typeof trigger === "string" &&
+                trigger.endsWith(last) &&
+                !INSTANT_EXCEPTIONS.has(trigger)) {
                 applyExpansion(expansion);
             }
         }
