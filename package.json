@@ -5,7 +5,7 @@
   "type": "module",
   "description": "LaTeX Suite style math input for Microsoft Word",
   "scripts": {
-    "build": "tsc -p tsconfig.json && node tools/copy-assets.mjs",
+    "build": "tsc -p tsconfig.json && node tools/stamp-imports.mjs && node tools/copy-assets.mjs",
     "test": "npm run build && node --test dist/test/*.test.js",
     "start": "npm run build && node tools/serve.mjs",
     "gen:snippets": "node tools/gen-snippets.mjs",

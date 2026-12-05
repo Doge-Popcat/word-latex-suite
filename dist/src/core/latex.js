@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxa4n0pn";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxa4n0pn";
 const STOP = Symbol("stop");
 /** Parse a LaTeX fragment into an AST. */
 export function parseLatex(src) {

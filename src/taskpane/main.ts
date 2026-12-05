@@ -4,7 +4,7 @@ import { parseLatex, toHtml, toWordFragment } from "../core/latex.js";
 import { bytesToBase64, equationDocx } from "../core/docx.js";
 
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
-const BUILD = "b25";
+const BUILD = "b26";
 
 const input = document.getElementById("input") as HTMLTextAreaElement;
 const preview = document.getElementById("preview") as HTMLElement;
@@ -173,7 +173,7 @@ function tryInstantExpand(): boolean {
   const prev = start > 0 ? value[start - 1] : "";
   if (prev && /[A-Za-z0-9]/.test(prev)) return false;
 
-  applyExpansion(expansion, value.slice(caret));
+  applyExpansion(expansion);
   return true;
 }
 
@@ -250,7 +250,7 @@ function autoExpand(): void {
     if (expansion && isAutoSnippet(expansion.snippet)) {
       const trigger = expansion.snippet.trigger;
       if (typeof trigger === "string" && trigger.endsWith(last)) {
-        applyExpansion(expansion, value.slice(caret));
+        applyExpansion(expansion);
       }
     }
   }
@@ -432,13 +432,13 @@ async function convertSelection(): Promise<void> {
 
 // ---------------------------------------------------------------- bootstrap
 
-setStatus(`${snippets.length} 条片段已载入 · b25（空格 / Tab 展开）`);
+setStatus(`${snippets.length} 条片段已载入 · b26（空格 / Tab 展开）`);
 
 if (typeof Office !== "undefined") {
   Office.onReady((info: any) => {
     if (info && info.host === Office.HostType.Word) {
       officeReady = true;
-      setStatus(`${snippets.length} 条片段已载入 · b25（空格 / Tab 展开）`);
+      setStatus(`${snippets.length} 条片段已载入 · b26（空格 / Tab 展开）`);
     } else {
       setStatus("浏览器预览模式：插入功能需在 Word 中运行");
     }

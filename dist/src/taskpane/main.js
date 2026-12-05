@@ -1,9 +1,9 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js";
-import { bytesToBase64, equationDocx } from "../core/docx.js";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa4n0pn";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa4n0pn";
+import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa4n0pn";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa4n0pn";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
-const BUILD = "b25";
+const BUILD = "b26";
 const input = document.getElementById("input");
 const preview = document.getElementById("preview");
 const statusEl = document.getElementById("status");
@@ -159,7 +159,7 @@ function tryInstantExpand() {
     const prev = start > 0 ? value[start - 1] : "";
     if (prev && /[A-Za-z0-9]/.test(prev))
         return false;
-    applyExpansion(expansion, value.slice(caret));
+    applyExpansion(expansion);
     return true;
 }
 /** True while the caret sits inside the placeholder currently being edited. */
@@ -234,7 +234,7 @@ function autoExpand() {
         if (expansion && isAutoSnippet(expansion.snippet)) {
             const trigger = expansion.snippet.trigger;
             if (typeof trigger === "string" && trigger.endsWith(last)) {
-                applyExpansion(expansion, value.slice(caret));
+                applyExpansion(expansion);
             }
         }
     }
@@ -402,12 +402,12 @@ async function convertSelection() {
     }
 }
 // ---------------------------------------------------------------- bootstrap
-setStatus(`${snippets.length} 条片段已载入 · b25（空格 / Tab 展开）`);
+setStatus(`${snippets.length} 条片段已载入 · b26（空格 / Tab 展开）`);
 if (typeof Office !== "undefined") {
     Office.onReady((info) => {
         if (info && info.host === Office.HostType.Word) {
             officeReady = true;
-            setStatus(`${snippets.length} 条片段已载入 · b25（空格 / Tab 展开）`);
+            setStatus(`${snippets.length} 条片段已载入 · b26（空格 / Tab 展开）`);
         }
         else {
             setStatus("浏览器预览模式：插入功能需在 Word 中运行");
