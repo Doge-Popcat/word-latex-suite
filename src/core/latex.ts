@@ -728,9 +728,12 @@ function emit(node: MathNode): string {
     case "nary": {
       const hideSub = node.sub && node.sub.length ? "" : '<m:subHide m:val="1"/>';
       const hideSup = node.sup && node.sup.length ? "" : '<m:supHide m:val="1"/>';
+      // Word draws a dotted placeholder for an empty operand; use a space so
+      // the template does not show a box before the user types the body.
+      const body = node.body.length ? toOmml(node.body) : '<m:r><m:t xml:space="preserve"> </m:t></m:r>';
       return (
         `<m:nary><m:naryPr><m:chr m:val="${escapeXml(node.chr)}"/><m:limLoc m:val="${node.limLoc}"/>${hideSub}${hideSup}</m:naryPr>` +
-        `<m:sub>${toOmml(node.sub ?? [])}</m:sub><m:sup>${toOmml(node.sup ?? [])}</m:sup><m:e>${toOmml(node.body)}</m:e></m:nary>`
+        `<m:sub>${toOmml(node.sub ?? [])}</m:sub><m:sup>${toOmml(node.sup ?? [])}</m:sup><m:e>${body}</m:e></m:nary>`
       );
     }
     case "delim":
@@ -872,7 +875,8 @@ function mergeTextRuns(nodes: MathNode[]): MathNode[] {
 }
 
 function linearWrap(value: string): string {
-  return value.length <= 1 ? value : "{" + value + "}";
+  // Word's UnicodeMath uses parentheses for grouping; braces are literal text.
+  return value.length <= 1 ? value : "(" + value + ")";
 }
 
 function linearText(text: string): string {
@@ -911,7 +915,8 @@ function linearNode(node: MathNode): string {
     case "nary": {
       const sub = node.sub && node.sub.length ? "_" + linearWrap(toUnicodeMath(node.sub)) : "";
       const sup = node.sup && node.sup.length ? "^" + linearWrap(toUnicodeMath(node.sup)) : "";
-      return node.chr + sub + sup + " " + toUnicodeMath(node.body);
+      const body = node.body.length ? toUnicodeMath(node.body) : '" "';
+      return node.chr + sub + sup + " " + body;
     }
     case "delim":
       return node.begin + toUnicodeMath(node.body) + node.end;
@@ -919,7 +924,9 @@ function linearNode(node: MathNode): string {
       const rows = node.rows
         .map((row) => row.map((cell) => toUnicodeMath(cell)).join("&"))
         .join("@");
-      return "■(" + rows + ")";
+      // Word builds a bracketless matrix from ■(...); wrap it in the original
+      // delimiters so inline matrices keep their parentheses/brackets.
+      return node.begin + "■(" + rows + ")" + node.end;
     }
     case "func": {
       const sub = node.sub && node.sub.length ? "_" + linearWrap(toUnicodeMath(node.sub)) : "";
