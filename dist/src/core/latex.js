@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxaft7jy";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxaft7jy";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxafybs9";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxafybs9";
 function isEmptyNode(node) {
     if (node.type === "run")
         return node.text === "";
