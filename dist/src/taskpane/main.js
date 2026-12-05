@@ -3,6 +3,7 @@ import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js";
 import { parseLatex, toHtml, toWordFragment } from "../core/latex.js";
 import { bytesToBase64, equationDocx } from "../core/docx.js";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
+const BUILD = "b25";
 const input = document.getElementById("input");
 const preview = document.getElementById("preview");
 const statusEl = document.getElementById("status");
@@ -326,8 +327,18 @@ async function insertAtSelection(latex, display) {
     const base64 = bytesToBase64(equationDocx(fragment, display));
     try {
         await Word.run(async (context) => {
-            context.document.getSelection().insertFileFromBase64(base64, "Replace");
+            const selection = context.document.getSelection();
+            selection.insertFileFromBase64(base64, "Replace");
             await context.sync();
+            // Put the caret after the paragraph mark so it is outside the equation
+            // and normal typing works again.
+            try {
+                selection.paragraphs.getFirst().getRange("End").select();
+                await context.sync();
+            }
+            catch {
+                // Older hosts may not expose this; leave Word's default selection.
+            }
         });
         return;
     }
@@ -391,12 +402,12 @@ async function convertSelection() {
     }
 }
 // ---------------------------------------------------------------- bootstrap
-setStatus(`${snippets.length} 条片段已载入（空格 / Tab 展开）`);
+setStatus(`${snippets.length} 条片段已载入 · b25（空格 / Tab 展开）`);
 if (typeof Office !== "undefined") {
     Office.onReady((info) => {
         if (info && info.host === Office.HostType.Word) {
             officeReady = true;
-            setStatus(`${snippets.length} 条片段已载入（空格 / Tab 展开）`);
+            setStatus(`${snippets.length} 条片段已载入 · b25（空格 / Tab 展开）`);
         }
         else {
             setStatus("浏览器预览模式：插入功能需在 Word 中运行");
