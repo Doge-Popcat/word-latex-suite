@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxac7hul";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxac7hul";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxacc20q";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxacc20q";
 function isEmptyNode(node) {
     if (node.type === "run")
         return node.text === "";
@@ -928,11 +928,14 @@ function linearNode(node) {
         case "nary": {
             const sub = node.sub && node.sub.length ? "_" + linearWrap(toUnicodeMath(node.sub)) : "";
             const sup = node.sup && node.sup.length ? "^" + linearWrap(toUnicodeMath(node.sup)) : "";
+            const body = toUnicodeMath(node.body).trimStart();
             // Empty operand: emit the operator as literal text so Word does not
             // create a nary with an empty (dotted) operand slot.
-            if (!plainText(node.body).trim())
+            if (!body)
                 return '"' + node.chr + '"' + sub + sup;
-            return node.chr + sub + sup + " " + toUnicodeMath(node.body);
+            // Exactly one space before the operand; extra spaces make Word bind the
+            // space as the operand and leave an empty nary slot behind.
+            return node.chr + sub + sup + " " + body;
         }
         case "delim":
             return node.begin + toUnicodeMath(node.body) + node.end;

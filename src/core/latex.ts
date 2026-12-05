@@ -928,10 +928,13 @@ function linearNode(node: MathNode): string {
     case "nary": {
       const sub = node.sub && node.sub.length ? "_" + linearWrap(toUnicodeMath(node.sub)) : "";
       const sup = node.sup && node.sup.length ? "^" + linearWrap(toUnicodeMath(node.sup)) : "";
+      const body = toUnicodeMath(node.body).trimStart();
       // Empty operand: emit the operator as literal text so Word does not
       // create a nary with an empty (dotted) operand slot.
-      if (!plainText(node.body).trim()) return '"' + node.chr + '"' + sub + sup;
-      return node.chr + sub + sup + " " + toUnicodeMath(node.body);
+      if (!body) return '"' + node.chr + '"' + sub + sup;
+      // Exactly one space before the operand; extra spaces make Word bind the
+      // space as the operand and leave an empty nary slot behind.
+      return node.chr + sub + sup + " " + body;
     }
     case "delim":
       return node.begin + toUnicodeMath(node.body) + node.end;
