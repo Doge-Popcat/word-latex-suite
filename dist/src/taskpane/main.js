@@ -1,9 +1,9 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa5km1w";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa5km1w";
-import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa5km1w";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa5km1w";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxa5qm6y";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxa5qm6y";
+import { parseLatex, toHtml, toWordFragment } from "../core/latex.js?v=mxa5qm6y";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxa5qm6y";
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
-const BUILD = "b30";
+const BUILD = "b31";
 const input = document.getElementById("input");
 const preview = document.getElementById("preview");
 const statusEl = document.getElementById("status");
@@ -348,6 +348,20 @@ async function insertAtSelection(latex, display) {
                 // Leave Word's default selection if the host lacks these APIs.
             }
         });
+        // A second selection after the pane's focus settles helps Word take the
+        // keyboard focus back from the task pane in some builds.
+        setTimeout(() => {
+            void Word.run(async (context) => {
+                try {
+                    const last = context.document.body.paragraphs.getLast();
+                    last.getRange("Start").select();
+                    await context.sync();
+                }
+                catch {
+                    // ignore
+                }
+            });
+        }, 150);
         return;
     }
     catch (error) {

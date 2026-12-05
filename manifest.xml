@@ -21,7 +21,7 @@
     <Host Name="Document" />
   </Hosts>
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://localhost:3000/src/taskpane/index.html?v=30" />
+    <SourceLocation DefaultValue="https://localhost:3000/src/taskpane/index.html?v=31" />
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
@@ -73,7 +73,7 @@
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Commands.Url" DefaultValue="https://localhost:3000/src/commands/commands.html" />
-        <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/src/taskpane/index.html?v=30" />
+        <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/src/taskpane/index.html?v=31" />
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://github.com/Doge-Popcat/word-latex-suite" />
       </bt:Urls>
       <bt:ShortStrings>

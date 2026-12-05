@@ -4,7 +4,7 @@ import { parseLatex, toHtml, toWordFragment } from "../core/latex.js";
 import { bytesToBase64, equationDocx } from "../core/docx.js";
 
 const snippets = sortSnippets(DEFAULT_SNIPPETS);
-const BUILD = "b30";
+const BUILD = "b31";
 
 const input = document.getElementById("input") as HTMLTextAreaElement;
 const preview = document.getElementById("preview") as HTMLElement;
@@ -375,6 +375,21 @@ async function insertAtSelection(latex: string, display: boolean): Promise<void>
         // Leave Word's default selection if the host lacks these APIs.
       }
     });
+
+    // A second selection after the pane's focus settles helps Word take the
+    // keyboard focus back from the task pane in some builds.
+    setTimeout(() => {
+      void Word.run(async (context: any) => {
+        try {
+          const last = context.document.body.paragraphs.getLast();
+          last.getRange("Start").select();
+          await context.sync();
+        } catch {
+          // ignore
+        }
+      });
+    }, 150);
+
     return;
   } catch (error) {
     console.warn("selection.insertFileFromBase64 failed", error);

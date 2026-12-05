@@ -128,6 +128,9 @@ export function equationDocx(paragraphXml: string, display = false): Uint8Array 
   let body = paragraphXml.replace(/^<w:p[^>]*>/, "<w:p>");
   if (display) {
     body = body.replace("<w:p>", '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
+    // Force the equation onto a fresh paragraph so centering does not drag the
+    // preceding text along with it.
+    body = "<w:p/>" + body;
   }
   // An empty trailing paragraph gives the caret a place outside the math zone
   // (and puts a display equation on its own line).
