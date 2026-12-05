@@ -49,6 +49,7 @@ const server = https.createServer(options, (req, res) => {
   });
 });
 
-server.listen(port, "localhost", () => {
+server.listen(port, () => {
   console.log(`HTTPS pane: https://localhost:${port}/src/taskpane/index.html`);
 });
+

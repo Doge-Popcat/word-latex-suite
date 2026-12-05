@@ -60,12 +60,23 @@ npx office-addin-dev-certs install
 
 ## 常见问题
 
-**按钮点击后窗格空白**
-检查 `npm start` 是否在运行，以及浏览器能否打开 `http://localhost:3000/src/taskpane/index.html`。
+**打开另一个 Word 文档提示「加载加载项时出错」**
 
-**插入报错 "insertOoxml failed"**
-说明宿主拒绝 OOXML。先确认 Word 版本 ≥ 2016；窗格会回退到段落 fragment 再试一次。
-错误文本会显示在输入框下方。
+这是**本地服务不可达**造成的：开发期 manifest 指向 `https://localhost:3000`，Word 在打开文档时会去加载它；服务没启动、端口只绑定了 IPv6、或刚重启过服务时，就会出现这个黄色提示。
+
+```powershell
+cd D:\Answer\Programming\word-latex-suite
+powershell -ExecutionPolicy Bypass -File tools\start-addin.ps1
+```
+
+脚本会检查 3000 端口并在需要时拉起 HTTPS 服务（绑定 IPv4 + IPv6）。服务恢复后，重新点一次功能区「LaTeX Suite → 公式输入」即可，不用重启 Word；如果仍然报错，关闭 Word 后重新运行
+`npx office-addin-debugging start manifest.xml desktop --app word --no-debug --dev-server-port 3000`。
+
+**按钮点击后窗格空白**
+检查 `tools/start-addin.ps1` 是否报告服务在运行，以及浏览器能否打开 `https://localhost:3000/src/taskpane/index.html`。
+
+**插入报错**
+窗格会把错误文本显示在输入框下方。当前实现用 `insertFileFromBase64` 插入一个只含公式的 .docx，已在 Word 16.0.17932 上验证。
 
 **公式插入后是空白/乱码**
 把 `build/omml-test.docx` 打开对照：仓库中的样例已经过 Word 验证。若你修改了 `src/core/latex.ts`，先跑 `npm test`。
