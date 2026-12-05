@@ -676,6 +676,7 @@ const setEnabledEl = document.getElementById("set-enabled") as HTMLInputElement;
 const setModeEl = document.getElementById("set-trigger-mode") as HTMLSelectElement;
 const setChemEl = document.getElementById("set-chem-font") as HTMLInputElement;
 const snippetListEl = document.getElementById("snippet-list") as HTMLElement;
+let settingsWorking: SnippetLike[] = [];
 
 function makeInput(value: string, field: string, placeholder?: string): HTMLInputElement {
   const el = document.createElement("input");
@@ -734,7 +735,8 @@ function openSettings(): void {
   setEnabledEl.checked = enabled;
   setModeEl.value = triggerMode;
   setChemEl.value = localStorage.getItem("ls-chemistry-font") || "Cambria Math";
-  renderSnippetList(snippets);
+  settingsWorking = snippets.slice();
+  renderSnippetList(settingsWorking);
   settingsEl.classList.remove("hidden");
 }
 
@@ -752,14 +754,13 @@ document.getElementById("settings-open")?.addEventListener("click", openSettings
 document.getElementById("settings-close")?.addEventListener("click", closeSettings);
 document.getElementById("settings-cancel")?.addEventListener("click", closeSettings);
 document.getElementById("snippet-add")?.addEventListener("click", () => {
-  const list = collectSnippetList();
-  list.push({ trigger: "", replacement: "", options: "mA", priority: 0 } as SnippetLike);
-  renderSnippetList(list);
+  settingsWorking = collectSnippetList();
+  settingsWorking.push({ trigger: "", replacement: "", options: "mA", priority: 0 } as SnippetLike);
+  renderSnippetList(settingsWorking);
 });
 document.getElementById("snippet-reset")?.addEventListener("click", () => {
-  localStorage.removeItem("ls-snippets-v1");
-  snippets = sortSnippets(DEFAULT_SNIPPETS.slice());
-  renderSnippetList(snippets);
+  settingsWorking = DEFAULT_SNIPPETS.slice();
+  renderSnippetList(settingsWorking);
 });
 document.getElementById("settings-save")?.addEventListener("click", () => {
   enabled = setEnabledEl.checked;
@@ -770,8 +771,8 @@ document.getElementById("settings-save")?.addEventListener("click", () => {
   localStorage.setItem("ls-chemistry-font", font);
   setChemistryFont(font);
 
-  const list = collectSnippetList();
-  snippets = sortSnippets(list);
+  settingsWorking = collectSnippetList();
+  snippets = sortSnippets(settingsWorking);
   persistSnippets(snippets);
   applyEnabledState();
   closeSettings();

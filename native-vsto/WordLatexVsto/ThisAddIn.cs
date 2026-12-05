@@ -62,6 +62,20 @@ namespace WordLatexVsto
                     if (pane.Visible)
                     {
                         host.UpdateBounds();
+                        // Pane opened manually (ribbon button): remember the
+                        // document caret so Enter still has a valid target.
+                        if (!pendingValid)
+                        {
+                            try
+                            {
+                                pendingPosition = Application.Selection.Start;
+                                pendingValid = true;
+                            }
+                            catch
+                            {
+                                /* no document yet */
+                            }
+                        }
                     }
                     else
                     {

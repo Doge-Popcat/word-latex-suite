@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxacwm7e";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxacwm7e";
-import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxacwm7e";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxacwm7e";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxad3zts";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxad3zts";
+import { loadMhchem, parseLatex, setChemistryFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxad3zts";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxad3zts";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 void loadMhchem();
 function triggerToString(trigger) {
@@ -634,6 +634,7 @@ const setEnabledEl = document.getElementById("set-enabled");
 const setModeEl = document.getElementById("set-trigger-mode");
 const setChemEl = document.getElementById("set-chem-font");
 const snippetListEl = document.getElementById("snippet-list");
+let settingsWorking = [];
 function makeInput(value, field, placeholder) {
     const el = document.createElement("input");
     el.value = value;
@@ -686,7 +687,8 @@ function openSettings() {
     setEnabledEl.checked = enabled;
     setModeEl.value = triggerMode;
     setChemEl.value = localStorage.getItem("ls-chemistry-font") || "Cambria Math";
-    renderSnippetList(snippets);
+    settingsWorking = snippets.slice();
+    renderSnippetList(settingsWorking);
     settingsEl.classList.remove("hidden");
 }
 function closeSettings() {
@@ -702,14 +704,13 @@ document.getElementById("settings-open")?.addEventListener("click", openSettings
 document.getElementById("settings-close")?.addEventListener("click", closeSettings);
 document.getElementById("settings-cancel")?.addEventListener("click", closeSettings);
 document.getElementById("snippet-add")?.addEventListener("click", () => {
-    const list = collectSnippetList();
-    list.push({ trigger: "", replacement: "", options: "mA", priority: 0 });
-    renderSnippetList(list);
+    settingsWorking = collectSnippetList();
+    settingsWorking.push({ trigger: "", replacement: "", options: "mA", priority: 0 });
+    renderSnippetList(settingsWorking);
 });
 document.getElementById("snippet-reset")?.addEventListener("click", () => {
-    localStorage.removeItem("ls-snippets-v1");
-    snippets = sortSnippets(DEFAULT_SNIPPETS.slice());
-    renderSnippetList(snippets);
+    settingsWorking = DEFAULT_SNIPPETS.slice();
+    renderSnippetList(settingsWorking);
 });
 document.getElementById("settings-save")?.addEventListener("click", () => {
     enabled = setEnabledEl.checked;
@@ -719,8 +720,8 @@ document.getElementById("settings-save")?.addEventListener("click", () => {
     localStorage.setItem("ls-trigger-mode", triggerMode);
     localStorage.setItem("ls-chemistry-font", font);
     setChemistryFont(font);
-    const list = collectSnippetList();
-    snippets = sortSnippets(list);
+    settingsWorking = collectSnippetList();
+    snippets = sortSnippets(settingsWorking);
     persistSnippets(snippets);
     applyEnabledState();
     closeSettings();

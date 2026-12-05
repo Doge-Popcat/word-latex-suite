@@ -611,3 +611,19 @@ code {
   padding: 4px 8px;
   font-size: 12px;
 }
+
+/* nary preview: keep the body on the text baseline */
+.mnary {
+  display: inline;
+}
+
+.mnary .mop {
+  vertical-align: middle;
+}
+
+.mnary .mstack {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  margin-right: 0.15em;
+}
