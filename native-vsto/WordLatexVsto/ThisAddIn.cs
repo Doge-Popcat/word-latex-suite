@@ -355,7 +355,17 @@ namespace WordLatexVsto
                     Word.Range inline = document.Range(position, position);
                     inline.Text = linear + " ";
                     Word.Range equation = document.Range(position, position + linear.Length);
-                    Word.OMath math = document.OMaths.Add(equation);
+                    document.OMaths.Add(equation);
+                    Word.OMath math = null;
+                    foreach (Word.OMath candidate in document.OMaths)
+                    {
+                        if (candidate.Range.Start <= equation.Start && candidate.Range.End >= equation.End)
+                        {
+                            math = candidate;
+                            break;
+                        }
+                    }
+                    if (math == null) math = document.OMaths[document.OMaths.Count];
                     math.BuildUp();
                     try { Log("built sSub=" + math.Range.WordOpenXML.Contains("<m:sSub>") + " text=[" + math.Range.Text.Replace("\r", "|").Replace("\n", "|") + "]"); } catch { }
                     try { math.Range.Font.Name = mathFont; } catch { }
