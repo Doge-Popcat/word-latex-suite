@@ -91,6 +91,12 @@ namespace WordLatexVsto
                     }
                 };
 
+                Application.WindowActivate += delegate
+                {
+                    // Switching documents must not leave a stale pane/trigger.
+                    try { if (pane != null && pane.Visible) { pane.Visible = false; } } catch { }
+                    pendingValid = false;
+                };
                 timer = new Timer { Interval = 150 };
                 timer.Tick += delegate { Poll(); };
                 timer.Start();
@@ -501,6 +507,7 @@ namespace WordLatexVsto
         }
     }
 }
+
 
 
 
