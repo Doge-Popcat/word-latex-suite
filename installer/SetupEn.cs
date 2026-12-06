@@ -113,12 +113,16 @@ namespace WordLatexSuiteSetupEn
                     || Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4") != null;
                 if (!hasVsto64 && Environment.Is64BitOperatingSystem)
                 {
-                    string redist = Path.Combine(payload, @"assets\vsto\vstor_redist.exe");
-                    if (File.Exists(redist))
+                    string msi = Path.Combine(payload, @"assets\vsto\x64\vstor40_x64.MSI");
+                    if (File.Exists(msi))
                     {
-                        Write("Installing the VSTO runtime (64-bit) ...");
-                        RunLong(redist, "/quiet /norestart");
+                        Write("Installing the 64-bit VSTO runtime (MSI) ...");
+                        RunLong("msiexec.exe", "/i \"" + msi + "\" /quiet /norestart");
                     }
+                    string lp = Path.Combine(payload, @"assets\vsto\x64\vstor40_lp_x64_chs.msi");
+                    if (File.Exists(lp)) RunLong("msiexec.exe", "/i \"" + lp + "\" /quiet /norestart");
+                    string redist = Path.Combine(payload, @"assets\vsto\vstor_redist.exe");
+                    if (File.Exists(redist)) RunLong(redist, "/quiet /norestart");
                 }
                 File.WriteAllText(Path.Combine(dataDir, "config.json"),
                     "{\n  \"language\": \"en\",\n  \"displayTrigger\": \"dm\",\n  \"inlineTrigger\": \"mk\"\n}\n");

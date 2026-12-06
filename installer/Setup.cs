@@ -111,16 +111,16 @@ namespace WordLatexSuiteSetup
                     || Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4") != null;
                 if (!hasVsto64 && Environment.Is64BitOperatingSystem)
                 {
+                    string msi = Path.Combine(payload, @"assets\vsto\x64\vstor40_x64.MSI");
+                    if (File.Exists(msi))
+                    {
+                        Write("安装 VSTO 运行时（64 位 MSI）...");
+                        RunLong("msiexec.exe", "/i \"" + msi + "\" /quiet /norestart");
+                    }
+                    string lp = Path.Combine(payload, @"assets\vsto\x64\vstor40_lp_x64_chs.msi");
+                    if (File.Exists(lp)) RunLong("msiexec.exe", "/i \"" + lp + "\" /quiet /norestart");
                     string redist = Path.Combine(payload, @"assets\vsto\vstor_redist.exe");
-                    if (File.Exists(redist))
-                    {
-                        Write("安装 VSTO 运行时（64 位）...");
-                        RunLong(redist, "/quiet /norestart");
-                    }
-                    else
-                    {
-                        Write("警告：包内缺少 assets\\vsto\\vstor_redist.exe");
-                    }
+                    if (File.Exists(redist)) RunLong(redist, "/quiet /norestart");
                 }
 
                 Write("检查 Node.js ...");
