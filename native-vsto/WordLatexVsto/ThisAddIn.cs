@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -59,7 +59,7 @@ namespace WordLatexVsto
 
                 host = new WebViewHost { Dock = DockStyle.Fill };
                 host.Message += OnHostMessage;
-                pane = this.CustomTaskPanes.Add(host, language == "en" ? "LaTeX Formula Input" : "LaTeX 公式输入");
+                pane = this.CustomTaskPanes.Add(host, language == "en" ? "LaTeX Formula Input" : "LaTeX 鍏紡杈撳叆");
                 pane.Width = 480;
                 pane.Visible = false;
                 AddToolbar();
@@ -320,7 +320,7 @@ namespace WordLatexVsto
         {
             Word.Document document = pendingDocument != null ? pendingDocument : Application.ActiveDocument;
             Word.UndoRecord undo = Application.UndoRecord;
-            undo.StartCustomRecord("Word LaTeX 鍏紡");
+            undo.StartCustomRecord("Word LaTeX 閸忣剙绱?);
             try
             {
                 try
@@ -342,7 +342,7 @@ namespace WordLatexVsto
                     try
                     {
                         string previous = position > 0 ? document.Range(position - 1, position).Text : "";
-                        if (previous.Length > 0 && "（）()【】《》「」“”".IndexOf(previous[0]) >= 0)
+                        if (previous.Length > 0 && "锛堬級()銆愩€戙€娿€嬨€屻€嶁€溾€?.IndexOf(previous[0]) >= 0)
                         {
                             document.Range(position, position).Text = " ";
                             position++;
@@ -451,13 +451,13 @@ namespace WordLatexVsto
                 {
                     toolbarOpen = (Office.CommandBarButton)bar.Controls.Add(
                         Office.MsoControlType.msoControlButton, Type.Missing, Type.Missing, Type.Missing, true);
-                    toolbarOpen.Caption = language == "en" ? "Formula Input" : "公式输入";
+                    toolbarOpen.Caption = language == "en" ? "Formula Input" : "鍏紡杈撳叆";
                     toolbarOpen.Tag = "open";
                     toolbarOpen.Click += OnToolbarOpen;
 
                     toolbarConvert = (Office.CommandBarButton)bar.Controls.Add(
                         Office.MsoControlType.msoControlButton, Type.Missing, Type.Missing, Type.Missing, true);
-                    toolbarConvert.Caption = language == "en" ? "Convert Selection" : "转换选中";
+                    toolbarConvert.Caption = language == "en" ? "Convert Selection" : "杞崲閫変腑";
                     toolbarConvert.Tag = "convert";
                     toolbarConvert.Click += OnToolbarConvert;
                 }
@@ -544,6 +544,7 @@ namespace WordLatexVsto
         }
     }
 }
+
 
 
 
