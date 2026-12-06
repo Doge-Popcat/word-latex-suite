@@ -1,0 +1,206 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace WordLatexSuiteSetupEn
+{
+    public class SetupForm : Form
+    {
+        private readonly TextBox log = new TextBox();
+        private readonly Button install = new Button();
+        private readonly string payload;
+        private readonly string dataDir;
+
+        public SetupForm()
+        {
+            Text = "Word LaTeX Suite Setup";
+            ClientSize = new Size(640, 420);
+            StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            payload = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "payload");
+            dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WordLatexSuite");
+
+            var title = new Label();
+            title.Text = "Word LaTeX Suite";
+            title.Font = new Font("Segoe UI", 16, FontStyle.Bold);
+            title.SetBounds(20, 15, 400, 40);
+            Controls.Add(title);
+
+            var hint = new Label();
+            hint.Text = "Installs the VSTO add-in, the pane server and the bundled math fonts (administrator required).";
+            hint.SetBounds(20, 55, 600, 24);
+            Controls.Add(hint);
+
+            log.Multiline = true;
+            log.ReadOnly = true;
+            log.ScrollBars = ScrollBars.Vertical;
+            log.SetBounds(20, 90, 600, 260);
+            log.Font = new Font("Consolas", 9);
+            Controls.Add(log);
+
+            install.Text = "Install";
+            install.SetBounds(430, 365, 190, 36);
+            install.Click += async delegate { await InstallAsync(); };
+            Controls.Add(install);
+        }
+
+        private void Write(string message) { log.AppendText(message + Environment.NewLine); }
+
+        private async Task InstallAsync()
+        {
+            install.Enabled = false;
+            try
+            {
+                if (!Directory.Exists(payload)) { Write("payload folder not found. Extract the whole zip first."); return; }
+
+                Write("Configuring language ...");
+                Directory.CreateDirectory(dataDir);
+                File.WriteAllText(Path.Combine(dataDir, "config.json"),
+                    "{\n  \"language\": \"en\",\n  \"displayTrigger\": \"dm\",\n  \"inlineTrigger\": \"mk\"\n}\n");
+
+                Write("Checking Node.js ...");
+                string node = FindOrInstallNode();
+
+                Write("Registering Word add-in ...");
+                RegisterAddin();
+
+                Write("Installing math fonts ...");
+                InstallFonts();
+
+                Write("Creating logon task and starting the pane server ...");
+                StartServer(node);
+
+                Write("");
+                Write("Done. Restart Word and type mk or dm in the document.");
+            }
+            catch (Exception ex)
+            {
+                Write("Installation failed: " + ex.Message);
+            }
+            finally
+            {
+                install.Enabled = true;
+            }
+        }
+
+        private string FindOrInstallNode()
+        {
+            try
+            {
+                var probe = Process.Start(new ProcessStartInfo("node", "-v")
+                {
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    CreateNoWindow = true,
+                });
+                probe.WaitForExit(5000);
+                if (probe.ExitCode == 0)
+                {
+                    Write("  Found Node.js: " + probe.StandardOutput.ReadToEnd().Trim());
+                    return "node";
+                }
+            }
+            catch { }
+
+            string nodeDir = Path.Combine(dataDir, "node");
+            string nodeExe = Path.Combine(nodeDir, "node.exe");
+            if (!File.Exists(nodeExe))
+            {
+                string zip = Path.Combine(Path.GetTempPath(), "node-win-x64.zip");
+                string url = "https://nodejs.org/dist/v20.18.0/node-v20.18.0-win-x64.zip";
+                Write("  Node.js not found, downloading from nodejs.org ...");
+                Write("  " + url);
+                using (var client = new WebClient()) { client.DownloadFile(url, zip); }
+                Write("  Extracting Node.js ...");
+                string tmp = Path.Combine(Path.GetTempPath(), "word-latex-node");
+                if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+                ZipFile.ExtractToDirectory(zip, tmp);
+                Directory.CreateDirectory(nodeDir);
+                foreach (var file in Directory.GetFiles(Path.Combine(tmp, "node-v20.18.0-win-x64")))
+                {
+                    File.Copy(file, Path.Combine(nodeDir, Path.GetFileName(file)), true);
+                }
+            }
+            Write("  Node.js: " + nodeExe);
+            return nodeExe;
+        }
+
+        private void RegisterAddin()
+        {
+            string vsto = Path.Combine(payload, @"native-vsto\WordLatexVsto\bin\Debug\WordLatexVsto.vsto");
+            if (!File.Exists(vsto)) throw new FileNotFoundException("missing VSTO manifest", vsto);
+            const string key = @"Software\Microsoft\Office\Word\Addins\WordLatexVsto";
+            using (var k = Registry.CurrentUser.CreateSubKey(key))
+            {
+                k.SetValue("Description", "Word LaTeX Suite");
+                k.SetValue("FriendlyName", "Word LaTeX Suite");
+                k.SetValue("LoadBehavior", 3, RegistryValueKind.DWord);
+                k.SetValue("Manifest", "file:///" + vsto.Replace('\\', '/') + "|vstolocal");
+            }
+            Write("  Registered HKCU\\" + key);
+        }
+
+        private void InstallFonts()
+        {
+            string dir = Path.Combine(payload, "assets", "fonts");
+            if (!Directory.Exists(dir)) return;
+            string fonts = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Fonts");
+            using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts", true))
+            {
+                foreach (var file in Directory.GetFiles(dir, "*.otf"))
+                {
+                    try
+                    {
+                        File.Copy(file, Path.Combine(fonts, Path.GetFileName(file)), true);
+                        if (key != null) key.SetValue(Path.GetFileNameWithoutExtension(file) + " (TrueType)", Path.GetFileName(file));
+                    }
+                    catch (Exception ex) { Write("  skipped " + Path.GetFileName(file) + ": " + ex.Message); }
+                }
+            }
+        }
+
+        private void StartServer(string node)
+        {
+            string serve = Path.Combine(payload, "tools", "serve.mjs");
+            string command = "\"" + node + "\" \"" + serve + "\" 3001";
+            try
+            {
+                Process.Start(new ProcessStartInfo("schtasks",
+                    "/Create /SC ONLOGON /TN WordLatexSuiteServer /TR \"" + command.Replace("\"", "\\\"") + "\" /RL LIMITED /F")
+                { UseShellExecute = false, CreateNoWindow = true }).WaitForExit(8000);
+                Write("  Logon task WordLatexSuiteServer created");
+            }
+            catch (Exception ex) { Write("  could not create logon task: " + ex.Message); }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo(node, "\"" + serve + "\" 3001")
+                {
+                    WorkingDirectory = payload,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                });
+                Write("  Pane server started on port 3001");
+            }
+            catch (Exception ex) { Write("  could not start server: " + ex.Message); }
+        }
+    }
+
+    internal static class Program
+    {
+        [STAThread]
+        private static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new SetupForm());
+        }
+    }
+}

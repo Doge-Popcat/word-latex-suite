@@ -27,6 +27,7 @@ namespace WordLatexVsto
         private string displayTrigger = "dm";
         private string inlineTrigger = "mk";
         private string chemistryFont = "Cambria Math";
+        private string language = "zh";
         private string mathFont = "Cambria Math";
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -57,11 +58,11 @@ namespace WordLatexVsto
 
                 host = new WebViewHost { Dock = DockStyle.Fill };
                 host.Message += OnHostMessage;
-                pane = this.CustomTaskPanes.Add(host, "LaTeX 公式输入");
+                pane = this.CustomTaskPanes.Add(host, language == "en" ? "LaTeX Formula Input" : "LaTeX 公式输入");
                 pane.Width = 480;
                 pane.Visible = false;
                 AddToolbar();
-                host.Initialize("http://localhost:3001/src/taskpane/index.html?host=webview2&v=" + DateTime.Now.Ticks);
+                host.Initialize("http://localhost:3001/src/taskpane/index." + (language == "en" ? "en." : "") + "html?host=webview2&lang=" + language + "&v=" + DateTime.Now.Ticks);
                 pane.VisibleChanged += delegate
                 {
                     if (pane.Visible)
@@ -124,7 +125,8 @@ namespace WordLatexVsto
                     return;
                 }
                 var json = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(path));
-                if (json.ContainsKey("displayTrigger")) displayTrigger = Convert.ToString(json["displayTrigger"]);
+                if (json.ContainsKey("language")) language = Convert.ToString(json["language"]);
+            if (json.ContainsKey("displayTrigger")) displayTrigger = Convert.ToString(json["displayTrigger"]);
                 if (json.ContainsKey("inlineTrigger")) inlineTrigger = Convert.ToString(json["inlineTrigger"]);
                 if (json.ContainsKey("chemistryFont")) chemistryFont = Convert.ToString(json["chemistryFont"]);
             }
@@ -398,20 +400,20 @@ namespace WordLatexVsto
                 }
                 catch
                 {
-                    bar = Application.CommandBars.Add("LaTeX Suite", Office.MsoBarPosition.msoBarTop, false, true);
+                    bar = Application.CommandBars.Add(language == "en" ? "LaTeX Suite" : "LaTeX Suite", Office.MsoBarPosition.msoBarTop, false, true);
                 }
                 bar.Visible = true;
                 if (bar.Controls.Count == 0)
                 {
                     toolbarOpen = (Office.CommandBarButton)bar.Controls.Add(
                         Office.MsoControlType.msoControlButton, Type.Missing, Type.Missing, Type.Missing, true);
-                    toolbarOpen.Caption = "公式输入";
+                    toolbarOpen.Caption = language == "en" ? "Formula Input" : "公式输入";
                     toolbarOpen.Tag = "open";
                     toolbarOpen.Click += OnToolbarOpen;
 
                     toolbarConvert = (Office.CommandBarButton)bar.Controls.Add(
                         Office.MsoControlType.msoControlButton, Type.Missing, Type.Missing, Type.Missing, true);
-                    toolbarConvert.Caption = "转换选中";
+                    toolbarConvert.Caption = language == "en" ? "Convert Selection" : "转换选中";
                     toolbarConvert.Tag = "convert";
                     toolbarConvert.Click += OnToolbarConvert;
                 }
@@ -498,6 +500,7 @@ namespace WordLatexVsto
         }
     }
 }
+
 
 
 

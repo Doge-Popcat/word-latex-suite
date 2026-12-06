@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LaTeX Suite</title>
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main id="app">
+      <header class="bar">
+        <div class="brand"><span class="logo">∑</span><span>LaTeX Suite</span></div>
+        <div class="modes" role="group" aria-label="Insertion mode">
+          <button id="mode-inline" class="mode is-active" type="button">Inline</button>
+          <button id="mode-display" class="mode" type="button">Display</button>
+          <button id="settings-open" class="mode" type="button" title="Snippets and trigger settings">Settings</button>
+        </div>
+      </header>
+
+      <section class="editor">
+        <textarea id="input" spellcheck="false" autocomplete="off" rows="3"
+          placeholder="Type LaTeX, Tab to expand, Enter to insert"></textarea>
+        <div id="status" class="status" aria-live="polite"></div>
+      </section>
+
+      <section id="preview" class="preview" aria-label="Preview"></section>
+
+      <section class="actions">
+        <button id="insert" class="primary" type="button">Insert equation <kbd>Enter</kbd></button>
+        <button id="convert" type="button" title="Replace the selected LaTeX text with a Word equation">Convert selection</button>
+      </section>
+
+      <label class="instant"><input type="checkbox" id="instant" checked /> Expand instantly (no space / Tab)</label>
+
+      <details class="help">
+        <summary>Snippets &amp; shortcuts</summary>
+        <div class="help-body">
+          <table>
+            <tbody>
+              <tr><td><code>dm</code> + Tab</td><td>Switch to display mode</td></tr>
+              <tr><td><code>mk</code> + Tab</td><td>Switch to inline mode</td></tr>
+              <tr><td><code>//</code></td><td>Fraction</td></tr>
+              <tr><td><code>sq</code></td><td>Square root</td></tr>
+              <tr><td><code>rd</code></td><td>Superscript</td></tr>
+              <tr><td><code>_</code></td><td>Subscript</td></tr>
+              <tr><td><code>@a</code> … <code>@z</code></td><td>Greek letters</td></tr>
+              <tr><td><code>int</code> / <code>sum</code></td><td>Integral / sum</td></tr>
+              <tr><td><code>pmat</code></td><td>Matrix</td></tr>
+              <tr><td><code>tayl</code></td><td>Taylor expansion</td></tr>
+            </tbody>
+          </table>
+          <p class="muted">Tab / Shift+Tab jump between placeholders; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> forces display mode; <kbd>Esc</kbd> clears.</p>
+        </div>
+      </details>
+    </main>
+
+    <div id="settings" class="settings hidden" role="dialog" aria-label="Settings">
+      <div class="settings-panel">
+        <header class="settings-head">
+          <strong>Settings</strong>
+          <button id="settings-close" type="button" aria-label="Close">×</button>
+        </header>
+        <div class="settings-body">
+          <label class="settings-row"><input type="checkbox" id="set-enabled" /><span>Enable add-in</span></label>
+          <label class="settings-row"><span>Default trigger</span>
+            <select id="set-trigger-mode">
+              <option value="instant">Expand instantly</option>
+              <option value="space">After space</option>
+              <option value="tab">After Tab</option>
+            </select>
+          </label>
+          <label class="settings-row"><span>Chemistry font</span><input id="set-chem-font" type="text" placeholder="Cambria Math" /></label>
+          <label class="settings-row"><span>Formula font</span>
+            <select id="set-math-font">
+              <option>Cambria Math</option>
+              <option>Latin Modern Math</option>
+              <option>Times New Roman</option>
+              <option>STIX Two Math</option>
+              <option>XITS Math</option>
+            </select>
+          </label>
+
+          <div class="settings-row settings-flags-help">
+            <span>Markdown:</span>
+            <label><input type="checkbox" id="md-enabled" /> Enable</label>
+            <label><input type="checkbox" id="md-bold" /> Bold</label>
+            <label><input type="checkbox" id="md-italic" /> Italic</label>
+            <label><input type="checkbox" id="md-highlight" /> Highlight</label>
+            <label><input type="checkbox" id="md-strike" /> Strike</label>
+          </div>
+
+          <div class="settings-row settings-flags-help">
+            <span>Flags:</span>
+            <code>m</code> math <code>t</code> text <code>A</code> auto <code>r</code> regex
+            <code>n</code> no space <code>s</code> space <code>w</code> word boundary <code>i</code> ignore case <code>e</code> wrap selection
+          </div>
+
+          <div class="settings-list-head">
+            <span>Snippets</span>
+            <span><button id="snippet-add" type="button">+ Add</button><button id="snippet-reset" type="button">Reset defaults</button></span>
+          </div>
+          <div id="snippet-list" class="snippet-list"></div>
+        </div>
+        <footer class="settings-foot">
+          <button id="settings-save" class="primary" type="button">Save</button>
+          <button id="settings-cancel" type="button">Cancel</button>
+        </footer>
+      </div>
+    </div>
+
+    <script type="module" src="main.js?v=40"></script>
+  </body>
+</html>
