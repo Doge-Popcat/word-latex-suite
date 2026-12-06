@@ -332,6 +332,7 @@ namespace WordLatexVsto
                     document.OMaths.Add(equation);
                     Word.OMath math = document.OMaths[document.OMaths.Count];
                     math.BuildUp();
+                    try { Log("built sSub=" + math.Range.WordOpenXML.Contains("<m:sSub>") + " text=[" + math.Range.Text.Replace("\r", "|").Replace("\n", "|") + "]"); } catch { }
                     try { math.Range.Font.Name = mathFont; } catch { }
                     math.Type = Word.WdOMathType.wdOMathInline;
                     if (linear.IndexOf('"') >= 0)
@@ -366,6 +367,7 @@ namespace WordLatexVsto
                     document.OMaths.Add(range);
                     Word.OMath math = document.OMaths[document.OMaths.Count];
                     math.BuildUp();
+                    try { Log("built sSub=" + math.Range.WordOpenXML.Contains("<m:sSub>") + " text=[" + math.Range.Text.Replace("\r", "|").Replace("\n", "|") + "]"); } catch { }
                     try { math.Range.Font.Name = mathFont; } catch { }
                     math.Type = display ? Word.WdOMathType.wdOMathDisplay : Word.WdOMathType.wdOMathInline;
                 }
@@ -507,6 +509,7 @@ namespace WordLatexVsto
         }
     }
 }
+
 
 
 
