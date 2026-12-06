@@ -1,9 +1,9 @@
-# Collect Word LaTeX Suite diagnostics into a text file on the Desktop.
+﻿# Collect Word LaTeX Suite diagnostics into a text file on the Desktop.
 $ErrorActionPreference = "SilentlyContinue"
 $out = Join-Path ([Environment]::GetFolderPath("Desktop")) "WordLatexSuite-diag.txt"
-function W($t) { $t | Tee-Object -FilePath $out -Append }
+function W($t) { Write-Host $t; [IO.File]::AppendAllText($out, [string]$t + [Environment]::NewLine, (New-Object Text.UTF8Encoding($false))) }
 
-"== Word LaTeX Suite diagnostics $(Get-Date) ==" | Out-File $out -Encoding UTF8
+W ("== Word LaTeX Suite diagnostics " + (Get-Date) + " ==")
 
 W "--- add-in registry ---"
 $key = "HKCU:\Software\Microsoft\Office\Word\Addins\WordLatexVsto"
@@ -60,3 +60,4 @@ if (Test-Path $ilog) { Get-Content $ilog -Tail 20 | ForEach-Object { W $_ } } el
 
 Write-Host ""
 Write-Host "Report saved to $out"
+
