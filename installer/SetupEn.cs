@@ -14,7 +14,7 @@ namespace WordLatexSuiteSetupEn
     {
         private readonly TextBox log = new TextBox();
         private readonly Button install = new Button();
-        private readonly string payload;
+        private string payload;
         private readonly string dataDir;
 
         public SetupForm()
@@ -59,6 +59,25 @@ namespace WordLatexSuiteSetupEn
             try
             {
                 if (!Directory.Exists(payload)) { Write("payload folder not found. Extract the whole zip first."); return; }
+
+                // Copy into a path without spaces/non-ASCII characters: VSTO
+                // manifests with file:/// URIs fail on such paths.
+                string appDir = Path.Combine(dataDir, "app");
+                if (!Path.GetFullPath(payload).TrimEnd('\\').Equals(Path.GetFullPath(appDir).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                {
+                    Write("Copying files to " + appDir + " ...");
+                    CopyDirectory(payload, appDir);
+                    payload = appDir;
+                }
+
+                using (var vstoKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R"))
+                {
+                    if (vstoKey == null)
+                    {
+                        Write("Warning: VSTO runtime (v4R) not found; Word may not load the add-in.");
+                        Write("Install vstor_redist.exe and run this setup again.");
+                    }
+                }
 
                 Write("Configuring language ...");
                 Directory.CreateDirectory(dataDir);
@@ -142,7 +161,7 @@ namespace WordLatexSuiteSetupEn
                 k.SetValue("Description", "Word LaTeX Suite");
                 k.SetValue("FriendlyName", "Word LaTeX Suite");
                 k.SetValue("LoadBehavior", 3, RegistryValueKind.DWord);
-                k.SetValue("Manifest", "file:///" + vsto.Replace('\\', '/') + "|vstolocal");
+                k.SetValue("Manifest", new Uri(vsto).AbsoluteUri + "|vstolocal");
             }
             Write("  Registered HKCU\\" + key);
         }
@@ -163,6 +182,19 @@ namespace WordLatexSuiteSetupEn
                     }
                     catch (Exception ex) { Write("  skipped " + Path.GetFileName(file) + ": " + ex.Message); }
                 }
+            }
+        }
+
+        private static void CopyDirectory(string source, string target)
+        {
+            Directory.CreateDirectory(target);
+            foreach (var file in Directory.GetFiles(source))
+            {
+                File.Copy(file, Path.Combine(target, Path.GetFileName(file)), true);
+            }
+            foreach (var dir in Directory.GetDirectories(source))
+            {
+                CopyDirectory(dir, Path.Combine(target, Path.GetFileName(dir)));
             }
         }
 

@@ -14,7 +14,7 @@ namespace WordLatexSuiteSetup
     {
         private readonly TextBox log = new TextBox();
         private readonly Button install = new Button();
-        private readonly string payload;
+        private string payload;
         private readonly string dataDir;
 
         public SetupForm()
@@ -66,6 +66,25 @@ namespace WordLatexSuiteSetup
                 {
                     Write("找不到 payload 目录，请完整解压压缩包。");
                     return;
+                }
+
+                // Copy into a path without spaces/Chinese characters: Word's
+                // VSTO manifest URI cannot always resolve such paths.
+                string appDir = Path.Combine(dataDir, "app");
+                if (!Path.GetFullPath(payload).TrimEnd('\\').Equals(Path.GetFullPath(appDir).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                {
+                    Write("复制程序文件到 " + appDir + " ...");
+                    CopyDirectory(payload, appDir);
+                    payload = appDir;
+                }
+
+                using (var vstoKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R"))
+                {
+                    if (vstoKey == null)
+                    {
+                        Write("警告：未检测到 VSTO 运行时（v4R），Word 可能不会加载此插件。");
+                        Write("请安装 vstor_redist.exe 后重新运行本安装程序。");
+                    }
                 }
 
                 Write("检查 Node.js ...");
@@ -149,7 +168,7 @@ namespace WordLatexSuiteSetup
                 k.SetValue("Description", "Word LaTeX Suite");
                 k.SetValue("FriendlyName", "Word LaTeX Suite");
                 k.SetValue("LoadBehavior", 3, RegistryValueKind.DWord);
-                k.SetValue("Manifest", "file:///" + vsto.Replace('\\', '/') + "|vstolocal");
+                k.SetValue("Manifest", new Uri(vsto).AbsoluteUri + "|vstolocal");
             }
             Write("  已注册到 HKCU\\" + key);
         }
@@ -177,6 +196,19 @@ namespace WordLatexSuiteSetup
                         Write("  跳过 " + Path.GetFileName(file) + ": " + ex.Message);
                     }
                 }
+            }
+        }
+
+        private static void CopyDirectory(string source, string target)
+        {
+            Directory.CreateDirectory(target);
+            foreach (var file in Directory.GetFiles(source))
+            {
+                File.Copy(file, Path.Combine(target, Path.GetFileName(file)), true);
+            }
+            foreach (var dir in Directory.GetDirectories(source))
+            {
+                CopyDirectory(dir, Path.Combine(target, Path.GetFileName(dir)));
             }
         }
 
