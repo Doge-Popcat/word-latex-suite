@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -324,6 +324,19 @@ namespace WordLatexVsto
             {
                 if (!display && !string.IsNullOrWhiteSpace(linear))
                 {
+                    // Word fails to build an equation that touches a full-width
+                    // bracket; give it a clean space boundary first.
+                    try
+                    {
+                        string previous = position > 0 ? document.Range(position - 1, position).Text : "";
+                        if (previous.Length > 0 && "（）()【】《》「」“”".IndexOf(previous[0]) >= 0)
+                        {
+                            document.Range(position, position).Text = " ";
+                            position++;
+                        }
+                    }
+                    catch { }
+
                     // Inline: type the linear form at the caret, convert it to an
                     // equation and leave the caret after the trailing space.
                     Word.Range inline = document.Range(position, position);
