@@ -342,7 +342,7 @@ namespace WordLatexVsto
                     try
                     {
                         string previous = position > 0 ? document.Range(position - 1, position).Text : "";
-                        if (previous.Length > 0 && "锛堬級()銆愩€戙€娿€嬨€屻€嶁€溾€?.IndexOf(previous[0]) >= 0)
+                        if (previous.Length > 0 && (previous[0] == '\uFF08' || previous[0] == '\uFF09' || previous[0] == '(' || previous[0] == ')'))
                         {
                             document.Range(position, position).Text = " ";
                             position++;
