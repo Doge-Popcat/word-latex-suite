@@ -23,6 +23,7 @@ namespace WordLatexVsto
         private int pendingPosition;
         private bool pendingDisplay;
         private bool pendingValid;
+        private Word.Document pendingDocument;
 
         private string displayTrigger = "dm";
         private string inlineTrigger = "mk";
@@ -310,7 +311,7 @@ namespace WordLatexVsto
 
         private void InsertFormula(string docxBase64, string linear, bool display, int position)
         {
-            Word.Document document = Application.ActiveDocument;
+            Word.Document document = pendingDocument != null ? pendingDocument : Application.ActiveDocument;
             Word.UndoRecord undo = Application.UndoRecord;
             undo.StartCustomRecord("Word LaTeX 鍏紡");
             try
@@ -500,6 +501,7 @@ namespace WordLatexVsto
         }
     }
 }
+
 
 
 
