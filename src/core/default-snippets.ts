@@ -39,8 +39,8 @@ export const DEFAULT_SNIPPETS: SnippetDef[] = [
   {trigger: /\n\s*\"/, replacement: "\n\\text{$0 } $1", options: "mrA"},
   {trigger: "sr", replacement: "^{2}", options: "mA"},
   {trigger: "cb", replacement: "^{3}", options: "mA"},
-  {trigger: "rd", replacement: "^{$0}$1", options: "mA", description: "Raise to (D)the power of"},
-  {trigger: "_", replacement: "_{$0}$1", options: "mA"},
+  {trigger: "rd", replacement: "^{$0}", options: "mA", description: "Raise to (D)the power of"},
+  {trigger: "_", replacement: "_{$0}", options: "mA"},
   {trigger: "sts", replacement: "_\\text{$0}", options: "mA"},
   {trigger: "sq", replacement: "\\sqrt{ $0 }$1", options: "mA"},
   {trigger: /(\d)rt/, replacement: "\\sqrt[[[0]]]{ $0 }$1", options: "mA", description: "Nth RooT"},
@@ -207,5 +207,6 @@ export const DEFAULT_SNIPPETS: SnippetDef[] = [
   {trigger: /([A-Za-z])_\{(\d+)\}(\d)/, replacement: "[[0]]_{[[1]][[2]]}", options: "rmA", priority: -1, description: "Extend a subscript: a_{1}2 -> a_{12}"},
   {trigger: /([A-Za-z])(\d)/, replacement: "[[0]]_{[[1]]}", options: "rmA", priority: -2, description: "Auto letter subscript, e.g. a1 -> a_{1}"},
 ];
+
 
 
