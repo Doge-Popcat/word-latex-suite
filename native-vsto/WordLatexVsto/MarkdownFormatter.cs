@@ -39,7 +39,7 @@ namespace WordLatexVsto
                 return (Options.Bold && Apply(app, start, before, Bold, "bold"))
                     || (Options.Highlight && Apply(app, start, before, Highlight, "highlight"))
                     || (Options.Strike && Apply(app, start, before, Strike, "strike"))
-                    || (Options.Italic && Apply(app, start, before, Italic, "italic"))
+                    || (Options.Italic && Apply(app, start, before, Italic, "italic"));
 
             }
             catch { return false; }
