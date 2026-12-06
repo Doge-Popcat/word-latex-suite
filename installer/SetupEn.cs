@@ -106,6 +106,20 @@ namespace WordLatexSuiteSetupEn
 
                 Write("Configuring language ...");
                 Directory.CreateDirectory(dataDir);
+
+                // 64-bit Office requires the 64-bit VSTO runtime; the official
+                // redistributable is bundled so this works offline.
+                bool hasVsto64 = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R") != null
+                    || Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4") != null;
+                if (!hasVsto64 && Environment.Is64BitOperatingSystem)
+                {
+                    string redist = Path.Combine(payload, @"assets\vsto\vstor_redist.exe");
+                    if (File.Exists(redist))
+                    {
+                        Write("Installing the VSTO runtime (64-bit) ...");
+                        RunLong(redist, "/quiet /norestart");
+                    }
+                }
                 File.WriteAllText(Path.Combine(dataDir, "config.json"),
                     "{\n  \"language\": \"en\",\n  \"displayTrigger\": \"dm\",\n  \"inlineTrigger\": \"mk\"\n}\n");
 
@@ -222,6 +236,15 @@ namespace WordLatexSuiteSetupEn
                     catch (Exception ex) { Write("  skipped " + Path.GetFileName(file) + ": " + ex.Message); }
                 }
             }
+        }
+
+        private static void RunLong(string exe, string args)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true }).WaitForExit(600000);
+            }
+            catch { }
         }
 
         private static void Run(string exe, string args)

@@ -106,6 +106,23 @@ namespace WordLatexSuiteSetup
                     }
                 }
 
+                // 64 位 Office 需要 64 位 VSTO 运行时；随包附带官方安装程序，可离线安装
+                bool hasVsto64 = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R") != null
+                    || Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4") != null;
+                if (!hasVsto64 && Environment.Is64BitOperatingSystem)
+                {
+                    string redist = Path.Combine(payload, @"assets\vsto\vstor_redist.exe");
+                    if (File.Exists(redist))
+                    {
+                        Write("安装 VSTO 运行时（64 位）...");
+                        RunLong(redist, "/quiet /norestart");
+                    }
+                    else
+                    {
+                        Write("警告：包内缺少 assets\\vsto\\vstor_redist.exe");
+                    }
+                }
+
                 Write("检查 Node.js ...");
                 string node = FindOrInstallNode();
 
@@ -229,6 +246,15 @@ namespace WordLatexSuiteSetup
                     }
                 }
             }
+        }
+
+        private static void RunLong(string exe, string args)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true }).WaitForExit(600000);
+            }
+            catch { }
         }
 
         private static void Run(string exe, string args)
