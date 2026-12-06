@@ -51,7 +51,17 @@ namespace WordLatexSuiteSetupEn
             Controls.Add(install);
         }
 
-        private void Write(string message) { log.AppendText(message + Environment.NewLine); }
+        private void Write(string message)
+        {
+            log.AppendText(message + Environment.NewLine);
+            try
+            {
+                Directory.CreateDirectory(dataDir);
+                File.AppendAllText(Path.Combine(dataDir, "install.log"),
+                    DateTime.Now.ToString("HH:mm:ss ") + message + Environment.NewLine);
+            }
+            catch { }
+        }
 
         private async Task InstallAsync()
         {
@@ -174,6 +184,20 @@ namespace WordLatexSuiteSetupEn
                 k.SetValue("Manifest", new Uri(vsto).AbsoluteUri + "|vstolocal");
             }
             Write("  Registered HKCU\\" + key);
+
+            // A failed first load can leave the add-in on Word's disabled list.
+            foreach (var version in new[] { "16.0", "15.0" })
+            {
+                try
+                {
+                    using (var resiliency = Registry.CurrentUser.OpenSubKey(
+                        @"Software\Microsoft\Office\" + version + @"\Word\Resiliency", true))
+                    {
+                        if (resiliency != null) resiliency.DeleteValue("DisabledItems", false);
+                    }
+                }
+                catch { }
+            }
         }
 
         private void InstallFonts()

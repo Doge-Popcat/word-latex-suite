@@ -55,6 +55,13 @@ namespace WordLatexSuiteSetup
         private void Write(string message)
         {
             log.AppendText(message + Environment.NewLine);
+            try
+            {
+                Directory.CreateDirectory(dataDir);
+                File.AppendAllText(Path.Combine(dataDir, "install.log"),
+                    DateTime.Now.ToString("HH:mm:ss ") + message + Environment.NewLine);
+            }
+            catch { }
         }
 
         private async Task InstallAsync()
@@ -171,6 +178,19 @@ namespace WordLatexSuiteSetup
         {
             string vsto = Path.Combine(payload, @"native-vsto\WordLatexVsto\bin\Debug\WordLatexVsto.vsto");
             if (!File.Exists(vsto)) throw new FileNotFoundException("缺少 VSTO 清单", vsto);
+            foreach (var version in new[] { "16.0", "15.0" })
+            {
+                try
+                {
+                    using (var resiliency = Registry.CurrentUser.OpenSubKey(
+                        @"Software\Microsoft\Office\" + version + @"\Word\Resiliency", true))
+                    {
+                        if (resiliency != null) resiliency.DeleteValue("DisabledItems", false);
+                    }
+                }
+                catch { }
+            }
+
             const string key = @"Software\Microsoft\Office\Word\Addins\WordLatexVsto";
             using (var k = Registry.CurrentUser.CreateSubKey(key))
             {
