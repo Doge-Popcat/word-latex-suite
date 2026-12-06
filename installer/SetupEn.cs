@@ -90,13 +90,18 @@ namespace WordLatexSuiteSetupEn
                     Run("certutil.exe", "-addstore -f Root \"" + cer + "\"");
                 }
 
-                using (var vstoKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R"))
+                bool hasVsto = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R") != null
+                    || Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4") != null
+                    || Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Microsoft\VSTO Runtime Setup\v4R") != null
+                    || Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Microsoft\VSTO Runtime Setup\v4") != null;
+                if (!hasVsto)
                 {
-                    if (vstoKey == null)
-                    {
-                        Write("Warning: VSTO runtime (v4R) not found; Word may not load the add-in.");
-                        Write("Install vstor_redist.exe and run this setup again.");
-                    }
+                    Write("Warning: VSTO runtime not found (checked 32/64-bit registry); Word may not load the add-in.");
+                    Write("Install vstor_redist.exe and run this setup again.");
+                }
+                else
+                {
+                    Write("  VSTO runtime detected");
                 }
 
                 Write("Configuring language ...");

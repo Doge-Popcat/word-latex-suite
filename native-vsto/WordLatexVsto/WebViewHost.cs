@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
@@ -21,6 +21,19 @@ namespace WordLatexVsto
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "WordLatexVsto", "WebView2");
                 Directory.CreateDirectory(dataDir);
+                try
+                {
+                    // 32-bit Office needs the x86 WebView2Loader; 64-bit needs
+                    // x64. Both ship under assets/webview2 in the package.
+                    string arch = IntPtr.Size == 4 ? "x86" : "x64";
+                    string root = Path.GetFullPath(Path.Combine(
+                        AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\..\..\assets\webview2", arch));
+                    if (Directory.Exists(root))
+                    {
+                        CoreWebView2Environment.SetLoaderDllFolderPath(root);
+                    }
+                }
+                catch { }
                 var environment = await CoreWebView2Environment.CreateAsync(null, dataDir, null);
                 controller = await environment.CreateCoreWebView2ControllerAsync(Handle);
                 controller.Bounds = ClientRectangle;

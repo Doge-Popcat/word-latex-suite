@@ -94,7 +94,10 @@ namespace WordLatexSuiteSetup
                     Run("certutil.exe", "-addstore -f Root \"" + cer + "\"");
                 }
 
-                using (var vstoKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R"))
+                using (var vstoKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R")
+                    ?? Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4")
+                    ?? Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Microsoft\VSTO Runtime Setup\v4R")
+                    ?? Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Microsoft\VSTO Runtime Setup\v4"))
                 {
                     if (vstoKey == null)
                     {
