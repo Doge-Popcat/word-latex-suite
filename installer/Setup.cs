@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -19,7 +19,7 @@ namespace WordLatexSuiteSetup
 
         public SetupForm()
         {
-            Text = "Word LaTeX Suite 瀹夎绋嬪簭";
+            Text = "Word LaTeX Suite 安装程序";
             ClientSize = new Size(640, 420);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -35,7 +35,7 @@ namespace WordLatexSuiteSetup
             Controls.Add(title);
 
             var hint = new Label();
-            hint.Text = "瀹夎 VSTO 鍔犺浇椤广€侀潰鏉挎湇鍔″櫒涓庢暟瀛﹀瓧浣擄紙闇€瑕佺鐞嗗憳鏉冮檺锛夈€?;
+            hint.Text = "安装 VSTO 加载项、面板服务器与数学字体（需要管理员权限）。";
             hint.SetBounds(20, 55, 600, 24);
             Controls.Add(hint);
 
@@ -46,7 +46,7 @@ namespace WordLatexSuiteSetup
             log.Font = new Font("Consolas", 9);
             Controls.Add(log);
 
-            install.Text = "寮€濮嬪畨瑁?;
+            install.Text = "开始安装";
             install.SetBounds(430, 365, 190, 36);
             install.Click += async delegate { await InstallAsync(); };
             Controls.Add(install);
@@ -64,28 +64,28 @@ namespace WordLatexSuiteSetup
             {
                 if (!Directory.Exists(payload))
                 {
-                    Write("鎵句笉鍒?payload 鐩綍锛岃瀹屾暣瑙ｅ帇鍘嬬缉鍖呫€?);
+                    Write("找不到 payload 目录，请完整解压压缩包。");
                     return;
                 }
 
-                Write("妫€鏌?Node.js ...");
+                Write("检查 Node.js ...");
                 string node = FindOrInstallNode();
 
-                Write("娉ㄥ唽 Word 鍔犺浇椤?...");
+                Write("注册 Word 加载项 ...");
                 RegisterAddin();
 
-                Write("瀹夎鏁板瀛椾綋 ...");
+                Write("安装数学字体 ...");
                 InstallFonts();
 
-                Write("鍒涘缓寮€鏈哄惎鍔ㄤ换鍔″苟鍚姩闈㈡澘鏈嶅姟鍣?...");
+                Write("创建开机启动任务并启动面板服务器 ...");
                 StartServer(node);
 
                 Write("");
-                Write("瀹屾垚銆傝閲嶅惎 Word锛岀劧鍚庡湪姝ｆ枃杈撳叆 mk 鎴?dm銆?);
+                Write("完成。请重启 Word，然后在正文输入 mk 或 dm。");
             }
             catch (Exception ex)
             {
-                Write("瀹夎澶辫触锛? + ex.Message);
+                Write("安装失败：" + ex.Message);
             }
             finally
             {
@@ -106,7 +106,7 @@ namespace WordLatexSuiteSetup
                 probe.WaitForExit(5000);
                 if (probe.ExitCode == 0)
                 {
-                    Write("  宸叉壘鍒?Node.js: " + probe.StandardOutput.ReadToEnd().Trim());
+                    Write("  已找到 Node.js: " + probe.StandardOutput.ReadToEnd().Trim());
                     return "node";
                 }
             }
@@ -118,13 +118,13 @@ namespace WordLatexSuiteSetup
             {
                 string zip = Path.Combine(Path.GetTempPath(), "node-win-x64.zip");
                 string url = "https://npmmirror.com/mirrors/node/v20.18.0/node-v20.18.0-win-x64.zip";
-                Write("  鏈娴嬪埌 Node.js锛屾鍦ㄤ粠鍥藉唴闀滃儚涓嬭浇 ...");
+                Write("  未检测到 Node.js，正在从国内镜像下载 ...");
                 Write("  " + url);
                 using (var client = new WebClient())
                 {
                     client.DownloadFile(url, zip);
                 }
-                Write("  瑙ｅ帇 Node.js ...");
+                Write("  解压 Node.js ...");
                 string tmp = Path.Combine(Path.GetTempPath(), "word-latex-node");
                 if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
                 ZipFile.ExtractToDirectory(zip, tmp);
@@ -142,7 +142,7 @@ namespace WordLatexSuiteSetup
         private void RegisterAddin()
         {
             string vsto = Path.Combine(payload, @"native-vsto\WordLatexVsto\bin\Debug\WordLatexVsto.vsto");
-            if (!File.Exists(vsto)) throw new FileNotFoundException("缂哄皯 VSTO 娓呭崟", vsto);
+            if (!File.Exists(vsto)) throw new FileNotFoundException("缺少 VSTO 清单", vsto);
             const string key = @"Software\Microsoft\Office\Word\Addins\WordLatexVsto";
             using (var k = Registry.CurrentUser.CreateSubKey(key))
             {
@@ -151,7 +151,7 @@ namespace WordLatexSuiteSetup
                 k.SetValue("LoadBehavior", 3, RegistryValueKind.DWord);
                 k.SetValue("Manifest", "file:///" + vsto.Replace('\\', '/') + "|vstolocal");
             }
-            Write("  宸叉敞鍐屽埌 HKCU\\" + key);
+            Write("  已注册到 HKCU\\" + key);
         }
 
         private void InstallFonts()
@@ -174,7 +174,7 @@ namespace WordLatexSuiteSetup
                     }
                     catch (Exception ex)
                     {
-                        Write("  璺宠繃 " + Path.GetFileName(file) + ": " + ex.Message);
+                        Write("  跳过 " + Path.GetFileName(file) + ": " + ex.Message);
                     }
                 }
             }
@@ -193,11 +193,11 @@ namespace WordLatexSuiteSetup
                     CreateNoWindow = true,
                 };
                 Process.Start(psi).WaitForExit(8000);
-                Write("  宸插垱寤虹櫥褰曞惎鍔ㄤ换鍔?WordLatexSuiteServer");
+                Write("  已创建登录启动任务 WordLatexSuiteServer");
             }
             catch (Exception ex)
             {
-                Write("  鍒涘缓鍚姩浠诲姟澶辫触锛堝彲鎵嬪姩杩愯 node tools\\serve.mjs 3001锛? " + ex.Message);
+                Write("  创建启动任务失败（可手动运行 node tools\\serve.mjs 3001）: " + ex.Message);
             }
 
             try
@@ -208,11 +208,11 @@ namespace WordLatexSuiteSetup
                     UseShellExecute = false,
                     CreateNoWindow = true,
                 });
-                Write("  闈㈡澘鏈嶅姟鍣ㄥ凡鍦?3001 绔彛鍚姩");
+                Write("  面板服务器已在 3001 端口启动");
             }
             catch (Exception ex)
             {
-                Write("  鍚姩鏈嶅姟鍣ㄥけ璐? " + ex.Message);
+                Write("  启动服务器失败: " + ex.Message);
             }
         }
     }
@@ -228,4 +228,3 @@ namespace WordLatexSuiteSetup
         }
     }
 }
-
