@@ -70,6 +70,16 @@ namespace WordLatexSuiteSetupEn
                     payload = appDir;
                 }
 
+                // Trust the certificate used to sign the VSTO manifest; Word
+                // refuses to load a manifest signed by an unknown publisher.
+                string cer = Path.Combine(payload, @"assets\cert\WordLatexSuite.cer");
+                if (File.Exists(cer))
+                {
+                    Write("Trusting the add-in certificate ...");
+                    Run("certutil.exe", "-addstore -f TrustedPublisher \"" + cer + "\"");
+                    Run("certutil.exe", "-addstore -f Root \"" + cer + "\"");
+                }
+
                 using (var vstoKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R"))
                 {
                     if (vstoKey == null)
@@ -183,6 +193,15 @@ namespace WordLatexSuiteSetupEn
                     catch (Exception ex) { Write("  skipped " + Path.GetFileName(file) + ": " + ex.Message); }
                 }
             }
+        }
+
+        private static void Run(string exe, string args)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true }).WaitForExit(15000);
+            }
+            catch { }
         }
 
         private static void CopyDirectory(string source, string target)

@@ -78,6 +78,15 @@ namespace WordLatexSuiteSetup
                     payload = appDir;
                 }
 
+                // 信任签名证书，否则 Word 会拒绝加载 VSTO 清单
+                string cer = Path.Combine(payload, @"assets\cert\WordLatexSuite.cer");
+                if (File.Exists(cer))
+                {
+                    Write("安装加载项签名证书 ...");
+                    Run("certutil.exe", "-addstore -f TrustedPublisher \"" + cer + "\"");
+                    Run("certutil.exe", "-addstore -f Root \"" + cer + "\"");
+                }
+
                 using (var vstoKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R"))
                 {
                     if (vstoKey == null)
@@ -197,6 +206,15 @@ namespace WordLatexSuiteSetup
                     }
                 }
             }
+        }
+
+        private static void Run(string exe, string args)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true }).WaitForExit(15000);
+            }
+            catch { }
         }
 
         private static void CopyDirectory(string source, string target)
