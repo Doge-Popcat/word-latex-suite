@@ -216,6 +216,7 @@ namespace WordLatexVsto
                 }
                 target.Delete();
 
+                pendingDocument = document;
                 pendingPosition = caret - deleteLength;
                 pendingDisplay = display;
                 pendingValid = true;
