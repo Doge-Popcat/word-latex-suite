@@ -322,6 +322,18 @@ namespace WordLatexVsto
             undo.StartCustomRecord("Word LaTeX 鍏紡");
             try
             {
+                try
+                {
+                    foreach (Word.OMath existing in document.OMaths)
+                    {
+                        if (position > existing.Range.Start && position <= existing.Range.End)
+                        {
+                            position = existing.Range.End + 1;
+                        }
+                    }
+                }
+                catch { }
+
                 if (!display && !string.IsNullOrWhiteSpace(linear))
                 {
                     // Word fails to build an equation that touches a full-width
@@ -342,8 +354,7 @@ namespace WordLatexVsto
                     Word.Range inline = document.Range(position, position);
                     inline.Text = linear + " ";
                     Word.Range equation = document.Range(position, position + linear.Length);
-                    document.OMaths.Add(equation);
-                    Word.OMath math = document.OMaths[document.OMaths.Count];
+                    Word.OMath math = document.OMaths.Add(equation);
                     math.BuildUp();
                     try { Log("built sSub=" + math.Range.WordOpenXML.Contains("<m:sSub>") + " text=[" + math.Range.Text.Replace("\r", "|").Replace("\n", "|") + "]"); } catch { }
                     try { math.Range.Font.Name = mathFont; } catch { }
