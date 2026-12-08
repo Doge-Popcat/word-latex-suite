@@ -1,4 +1,4 @@
-﻿import fs from "node:fs";
+import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -27,6 +27,23 @@ const iconDir = path.join(root, "assets");
 if (fs.existsSync(iconDir)) {
   for (const file of fs.readdirSync(iconDir)) {
     fs.cpSync(path.join(iconDir, file), path.join(assetsOut, file), { recursive: true });
+  }
+}
+
+// Inline the stylesheet: WebView2 virtual-host pages do not always apply
+// external CSS, which left the pane unstyled.
+const cssPath = path.join(paneOut, "styles.css");
+if (fs.existsSync(cssPath)) {
+  const css = fs.readFileSync(cssPath, "utf8");
+  for (const file of fs.readdirSync(paneOut)) {
+    if (!file.endsWith(".html")) continue;
+    const htmlPath = path.join(paneOut, file);
+    const html = fs.readFileSync(htmlPath, "utf8");
+    const inlined = html.replace(
+      /<link[^>]*href="styles\.css"[^>]*\/?>/,
+      "<style>\n" + css + "\n</style>",
+    );
+    if (inlined !== html) fs.writeFileSync(htmlPath, inlined, "utf8");
   }
 }
 
