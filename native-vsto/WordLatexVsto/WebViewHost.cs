@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
@@ -27,7 +27,7 @@ namespace WordLatexVsto
                     // x64. Both ship under assets/webview2 in the package.
                     string arch = IntPtr.Size == 4 ? "x86" : "x64";
                     string root = Path.GetFullPath(Path.Combine(
-                        AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\..\..\assets\webview2", arch));
+                        AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\..\assets\webview2", arch));
                     if (Directory.Exists(root))
                     {
                         CoreWebView2Environment.SetLoaderDllFolderPath(root);
@@ -50,12 +50,32 @@ namespace WordLatexVsto
                 {
                     Log("navigation completed ok=" + args.IsSuccess + " error=" + args.WebErrorStatus);
                 };
+
+                // Serve the pane from the local dist folder instead of an HTTP
+                // server: no Node.js, no port, works offline after a reboot.
+                try
+                {
+                    string distDir = Path.GetFullPath(Path.Combine(
+                        AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\..\dist"));
+                    if (Directory.Exists(distDir) && url.StartsWith("http://localhost:3001", StringComparison.OrdinalIgnoreCase))
+                    {
+                        controller.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                            "wordlatex.app", distDir, CoreWebView2HostResourceAccessKind.Allow);
+                        url = "https://wordlatex.app" + url.Substring("http://localhost:3001".Length);
+                        Log("virtual host mapped: " + distDir);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log("virtual host failed: " + ex.Message);
+                }
+
                 controller.CoreWebView2.Navigate(url);
             }
             catch (Exception ex)
             {
                 Log("init failed: " + ex);
-                MessageBox.Show("WebView2 初始化失败: " + ex.Message, "Word LaTeX");
+                MessageBox.Show("WebView2 鍒濆鍖栧け璐? " + ex.Message, "Word LaTeX");
             }
         }
 
@@ -106,3 +126,4 @@ namespace WordLatexVsto
         }
     }
 }
+
