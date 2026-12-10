@@ -112,6 +112,23 @@ Layout:
 - `installer/` — one-click setup program;
 - `tools/` — local server, snippet conversion, font installation.
 
+## Uninstall
+
+Run **`Uninstall.exe`** from the package root (administrator required). Optionally remove the bundled math fonts and the trusted signing certificate; by default only the add-in registration, scheduled task, program folder and config are removed.
+
+### Registry / system changes
+
+| Location | Written by | Removed on uninstall |
+| --- | --- | --- |
+| `HKCU\Software\Microsoft\Office\Word\Addins\WordLatexVsto` | `Manifest`, `LoadBehavior=3`, `FriendlyName`, `Description` | whole key |
+| `HKCU\Software\Microsoft\Office\1x.0\Word\Resiliency` | clears `DisabledItems` so Word retries loading | not restored |
+| `HKLM\...\CurrentVersion\Fonts` | bundled math fonts | when "remove fonts" is checked |
+| `Cert:\LocalMachine\TrustedPublisher` / `Root` (`CN=WordLatexVsto`) | trusts the VSTO manifest certificate | when "remove certificate" is checked |
+| Scheduled task `WordLatexSuiteServer` | old local server (not needed since v0.1.8) | deleted |
+| `%LOCALAPPDATA%\WordLatexSuite` | app, downloaded Node, config, logs | deleted |
+| `%APPDATA%\WordLatexVsto` | config and add-in log | deleted |
+| Visual Studio 2010 Tools for Office Runtime | installed only if missing | **kept** (shared runtime) |
+
 ## License
 
 Code is MIT. Bundled math fonts are SIL OFL / GUST licensed (see `assets/fonts`).

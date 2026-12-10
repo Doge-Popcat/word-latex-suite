@@ -131,6 +131,28 @@ npm run audit          # 简写渲染审计（build/audit-*.html）
 - `native-vsto/`：C# VSTO 加载项；
 - `tools/`：本地服务器、简写转换、字体安装脚本。
 
+## 卸载
+
+运行安装包根目录的 **`Uninstall.exe`**（需要管理员权限）。可选：
+
+- 一并移除随包安装的数学字体；
+- 一并移除受信任的签名证书。
+
+默认只移除加载项注册、计划任务、程序目录与配置。
+
+### 安装/卸载涉及的注册表与系统修改
+
+| 位置 | 写入内容 | 卸载处理 |
+| --- | --- | --- |
+| `HKCU\Software\Microsoft\Office\Word\Addins\WordLatexVsto` | `Manifest`（指向 `.vsto`）、`LoadBehavior=3`、`FriendlyName`、`Description` | 删除整个键 |
+| `HKCU\Software\Microsoft\Office\1x.0\Word\Resiliency` | 安装时清除 `DisabledItems`，让 Word 重新尝试加载 | 不恢复 |
+| `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts` | 数学字体注册（Latin Modern / STIX / XITS） | 勾选“移除字体”时删除 |
+| `Cert:\LocalMachine\TrustedPublisher`、`Cert:\LocalMachine\Root`（`CN=WordLatexVsto`） | 信任自签名 VSTO 清单证书 | 勾选“移除证书”时删除 |
+| 计划任务 `WordLatexSuiteServer` | v0.1.8 之前用于启动本地服务器；现在不再需要 | 删除任务 |
+| `%LOCALAPPDATA%\WordLatexSuite` | `app\`（程序与 dist）、`node\`（自动下载的 Node）、`config.json`、`install.log` | 删除目录 |
+| `%APPDATA%\WordLatexVsto` | `config.json`、`addin.log` | 删除目录 |
+| Visual Studio 2010 Tools for Office Runtime（MSI） | 64 位 Office 缺失时由安装程序安装 | **不卸载**（共享运行时） |
+
 ## 许可证
 
 代码 MIT；随仓库分发的数学字体为 SIL OFL / GUST 许可（见 `assets/fonts`）。
