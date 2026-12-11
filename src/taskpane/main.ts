@@ -647,7 +647,10 @@ async function insertEquation(target: Mode): Promise<void> {
       const display = target === "display";
       const fragment = toWordFragment(parseLatex(latex), display);
       const base64 = bytesToBase64(equationDocx(fragment, display));
-      const linear = toUnicodeMath(parseLatex(latex));
+      // Inline UnicodeMath has no brace/limLow structure; use the OMML path
+      // for formulas that need it (mk will still be inserted as inline math).
+      const needsOmml = /\\(underbrace|overbrace|underset|overset)/.test(latex);
+      const linear = needsOmml ? "" : toUnicodeMath(parseLatex(latex));
       hostBridge.postMessage({ type: "insert", latex, linear, display, docx: base64 });
       input.value = "";
       lastValue = "";

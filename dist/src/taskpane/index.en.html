@@ -665,6 +665,26 @@ code {
   color: var(--accent, #2f6fed);
 }
 
+/* underbrace / overbrace preview */
+.munder, .mover {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.mover { flex-direction: column-reverse; }
+
+.munderbrace, .moverbrace {
+  font-size: 1.05em;
+  line-height: 0.7;
+}
+
+.munderann, .moverann {
+  font-size: 0.68em;
+  line-height: 1.1;
+}
+
 </style>
   </head>
   <body>
@@ -779,6 +799,6 @@ code {
       </div>
     </div>
 
-    <script type="module" src="main.js?v=mxj420j6"></script>
+    <script type="module" src="main.js?v=mxj4i9bo"></script>
   </body>
 </html>

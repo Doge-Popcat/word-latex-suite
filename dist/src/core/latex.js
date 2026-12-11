@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxj420e4";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxj420e4";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxj4i96i";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxj4i96i";
 function isEmptyNode(node) {
     if (node.type === "run")
         return node.text === "";
@@ -119,6 +119,9 @@ function markChem(nodes) {
                 };
             case "acc":
                 return { ...node, body: markChem(node.body) };
+            case "under":
+            case "over":
+                return { ...node, body: markChem(node.body), annotation: markChem(node.annotation) };
             case "bar":
                 return { ...node, body: markChem(node.body) };
             default:
@@ -381,8 +384,17 @@ class Parser {
             }
             case "underbrace":
             case "overbrace": {
-                // Keep the annotated group; a following _{} / ^{} becomes its script.
-                return this.parseArg();
+                const body = this.parseArg();
+                let annotation = [];
+                if (this.src[this.pos] === "_" || this.src[this.pos] === "^") {
+                    this.pos++;
+                    annotation = this.parseArg();
+                }
+                return {
+                    type: name === "underbrace" ? "under" : "over",
+                    body,
+                    annotation,
+                };
             }
             case "not": {
                 return this.parseNot();
@@ -781,6 +793,19 @@ function emit(node) {
                 `<m:e>${toOmml(node.body)}</m:e></m:d>`);
         case "acc":
             return `<m:acc><m:accPr><m:chr m:val="${escapeXml(node.chr)}"/></m:accPr><m:e>${toOmml(node.body)}</m:e></m:acc>`;
+        case "under":
+        case "over": {
+            const under = node.type === "under";
+            const chr = under ? "⏟" : "⏞";
+            const pos = under ? "bot" : "top";
+            const vert = under ? "top" : "bottom";
+            const grouped = `<m:groupChr><m:groupChrPr><m:chr m:val="${chr}"/><m:pos m:val="${pos}"/><m:vertJc m:val="${vert}"/></m:groupChrPr>` +
+                `<m:e>${toOmml(node.body)}</m:e></m:groupChr>`;
+            if (under) {
+                return `<m:limLow><m:e>${grouped}</m:e><m:lim>${toOmml(node.annotation)}</m:lim></m:limLow>`;
+            }
+            return `<m:limUpp><m:e>${grouped}</m:e><m:lim>${toOmml(node.annotation)}</m:lim></m:limUpp>`;
+        }
         case "bar":
             return `<m:bar><m:barPr><m:pos m:val="${node.pos}"/></m:barPr><m:e>${toOmml(node.body)}</m:e></m:bar>`;
         case "matrix": {
@@ -973,6 +998,11 @@ function linearNode(node) {
         }
         case "acc":
             return toUnicodeMath(node.body) + node.chr;
+        case "under":
+        case "over":
+            // Inline UnicodeMath cannot express a brace; main.ts forces the OMML
+            // path for these formulas, so this is only a fallback.
+            return toUnicodeMath(node.body);
         case "bar":
             return toUnicodeMath(node.body);
         default:
@@ -1055,6 +1085,14 @@ function htmlNode(node) {
             return `<span class="mdelim"><span class="mopen">${htmlText(node.begin)}</span>${toHtml(node.body)}<span class="mclose">${htmlText(node.end)}</span></span>`;
         case "acc":
             return `<span class="macc"><span class="maccbody">${toHtml(node.body)}</span><span class="maccmark">${htmlText(node.chr)}</span></span>`;
+        case "under":
+        case "over": {
+            const brace = node.type === "under" ? "⏟" : "⏞";
+            const cls = node.type === "under" ? "munder" : "mover";
+            const ann = node.annotation.length ? toHtml(node.annotation) : "";
+            return `<span class="${cls}"><span class="${cls}body">${toHtml(node.body)}</span>` +
+                `<span class="${cls}brace">${brace}</span><span class="${cls}ann">${ann}</span></span>`;
+        }
         case "bar":
             return `<span class="mbar ${node.pos}">${toHtml(node.body)}</span>`;
         case "matrix": {

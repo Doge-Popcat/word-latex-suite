@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj420e4";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj420e4";
-import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj420e4";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj420e4";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj4i96i";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj4i96i";
+import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj4i96i";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj4i96i";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
@@ -609,7 +609,10 @@ async function insertEquation(target) {
             const display = target === "display";
             const fragment = toWordFragment(parseLatex(latex), display);
             const base64 = bytesToBase64(equationDocx(fragment, display));
-            const linear = toUnicodeMath(parseLatex(latex));
+            // Inline UnicodeMath has no brace/limLow structure; use the OMML path
+            // for formulas that need it (mk will still be inserted as inline math).
+            const needsOmml = /\\(underbrace|overbrace|underset|overset)/.test(latex);
+            const linear = needsOmml ? "" : toUnicodeMath(parseLatex(latex));
             hostBridge.postMessage({ type: "insert", latex, linear, display, docx: base64 });
             input.value = "";
             lastValue = "";

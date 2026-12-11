@@ -656,3 +656,23 @@ code {
   border-color: var(--accent, #2f6fed);
   color: var(--accent, #2f6fed);
 }
+
+/* underbrace / overbrace preview */
+.munder, .mover {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.mover { flex-direction: column-reverse; }
+
+.munderbrace, .moverbrace {
+  font-size: 1.05em;
+  line-height: 0.7;
+}
+
+.munderann, .moverann {
+  font-size: 0.68em;
+  line-height: 1.1;
+}
