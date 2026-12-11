@@ -222,7 +222,8 @@ namespace WordLatexVsto
                 pendingDisplay = display;
                 pendingValid = true;
 
-                pane.Visible = true;
+                EnsurePane();
+                if (pane != null) pane.Visible = true;
                 string openJson = "{\"type\":\"open\",\"mode\":\"" + (display ? "display" : "inline") +
                     "\",\"chemFont\":\"" + chemistryFont.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"}";
                 if (paneReady)
@@ -434,6 +435,40 @@ namespace WordLatexVsto
         private Office.CommandBarButton toolbarOpen;
         private Office.CommandBarButton toolbarConvert;
 
+        private void EnsurePane()
+        {
+            try
+            {
+                if (pane != null)
+                {
+                    try
+                    {
+                        if (Application.ActiveWindow != null && pane.Window == Application.ActiveWindow) return;
+                    }
+                    catch { }
+                    try { this.CustomTaskPanes.Remove(pane); } catch { }
+                    pane = null;
+                }
+                host = new WebViewHost { Dock = DockStyle.Fill };
+                host.Message += OnHostMessage;
+                string title = language == "en" ? "LaTeX Formula Input" : "LaTeX \u516C\u5F0F\u8F93\u5165";
+                pane = this.CustomTaskPanes.Add(host, title, Application.ActiveWindow);
+                pane.Width = 480;
+                pane.Visible = false;
+                host.Initialize("http://localhost:3001/src/taskpane/index." + (language == "en" ? "en." : "") +
+                    "html?host=webview2&lang=" + language + "&v=" + DateTime.Now.Ticks);
+                pane.VisibleChanged += delegate
+                {
+                    if (pane.Visible) { host.UpdateBounds(); }
+                    else { paneOpen = false; pendingValid = false; }
+                };
+            }
+            catch (Exception ex)
+            {
+                Log("ensure pane: " + ex);
+            }
+        }
+
         private void AddToolbar()
         {
             try
@@ -494,7 +529,8 @@ namespace WordLatexVsto
                 pendingMode = "inline";
                 pendingDisplay = false;
                 if (pane == null) return;
-                pane.Visible = true;
+                EnsurePane();
+                if (pane != null) pane.Visible = true;
                 if (paneReady)
                 {
                     string json = "{\"type\":\"open\",\"mode\":\"inline\",\"chemFont\":\"" +
