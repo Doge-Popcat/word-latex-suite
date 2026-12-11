@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj246vi";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj246vi";
-import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj246vi";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj246vi";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj2muh9";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj2muh9";
+import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj2muh9";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj2muh9";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
@@ -428,9 +428,31 @@ input.addEventListener("keydown", (event) => {
                 selectTabstop(next.tabstop);
                 return;
             }
-            // Snippet finished: do not run another expansion from the same Tab.
+            // Snippet finished: move the caret past the enclosing braces instead of
+            // leaving it inside `{}` (frac, _, rd ...).
             tabstops = [];
             tabIndex = -1;
+            {
+                const value = input.value;
+                const start = input.selectionStart ?? value.length;
+                let depth = 0;
+                let i = start;
+                for (; i < value.length; i++) {
+                    const ch = value[i];
+                    if (ch === "{")
+                        depth++;
+                    else if (ch === "}") {
+                        if (depth === 0) {
+                            i++;
+                            break;
+                        }
+                        depth--;
+                    }
+                }
+                const target = i < value.length ? i : value.length;
+                input.setSelectionRange(target, target);
+            }
+            scheduleRender();
             return;
         }
         if (event.shiftKey)

@@ -460,9 +460,27 @@ input.addEventListener("keydown", (event) => {
         selectTabstop(next.tabstop);
         return;
       }
-      // Snippet finished: do not run another expansion from the same Tab.
+      // Snippet finished: move the caret past the enclosing braces instead of
+      // leaving it inside `{}` (frac, _, rd ...).
       tabstops = [];
       tabIndex = -1;
+      {
+        const value = input.value;
+        const start = input.selectionStart ?? value.length;
+        let depth = 0;
+        let i = start;
+        for (; i < value.length; i++) {
+          const ch = value[i];
+          if (ch === "{") depth++;
+          else if (ch === "}") {
+            if (depth === 0) { i++; break; }
+            depth--;
+          }
+        }
+        const target = i < value.length ? i : value.length;
+        input.setSelectionRange(target, target);
+      }
+      scheduleRender();
       return;
     }
     if (event.shiftKey) return;
