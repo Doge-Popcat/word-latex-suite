@@ -21,7 +21,7 @@
     <ProjectTypeGuids>{BAA0C2D2-18E2-41B9-852F-F413020CAA33};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{{2BA0FDC2-EA59-4D1D-88A9-B99883836BA9}}</ProjectGuid>
+    <ProjectGuid>{C245F713-1334-5699-80B9-60974C36485A}</ProjectGuid>
     <OutputType>Library</OutputType>
     <NoStandardLibraries>false</NoStandardLibraries>
     <RootNamespace>WordLatexVsto</RootNamespace>
@@ -36,7 +36,6 @@
     <BootstrapperComponentsLocation>HomeSite</BootstrapperComponentsLocation>
     <ResolveComReferenceSilent>true</ResolveComReferenceSilent>
   </PropertyGroup>
-
   <ItemGroup>
     <BootstrapperPackage Include="Microsoft.VSTORuntime.4.0">
       <Visible>False</Visible>
@@ -44,7 +43,6 @@
       <Install>true</Install>
     </BootstrapperPackage>
   </ItemGroup>
-
   <PropertyGroup>
     <!--
       OfficeApplication
@@ -52,7 +50,6 @@
     -->
     <OfficeApplication>Word</OfficeApplication>
   </PropertyGroup>
-
   <!--
     This section defines properties that are set when the "Debug" configuration is selected.
 
@@ -78,7 +75,6 @@
     <DefineConstants>$(DefineConstants);DEBUG;TRACE</DefineConstants>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
-
   <!--
     This section defines properties that are set when the "Release" configuration is selected.
 
@@ -103,7 +99,6 @@
     <DefineConstants>$(DefineConstants);TRACE</DefineConstants>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
-
   <!--
     This section specifies references for the project.
   -->
@@ -114,13 +109,12 @@
     <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
-    <Reference Include="System.Core"/>
-    <Reference Include="System.Web.Extensions"/>
-    <Reference Include="System.Xml.Linq"/>
-    <Reference Include="System.Data.DataSetExtensions"/>
-    <Reference Include="Microsoft.CSharp"/>
+    <Reference Include="System.Core" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
   </ItemGroup>
-
   <ItemGroup>
     <Reference Include="Microsoft.Office.Tools.v4.0.Framework, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
       <Private>False</Private>
@@ -138,13 +132,11 @@
       <Private>False</Private>
     </Reference>
   </ItemGroup>
-
   <ItemGroup>
     <Reference Include="Microsoft.Office.Tools.Common.v4.0.Utilities, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
       <Private>True</Private>
     </Reference>
   </ItemGroup>
-
   <Choose>
     <When Condition="$([System.String]::Copy(&quot;;$(DefineConstants);&quot;).ToLower().Contains(';useofficeinterop;')) or $([System.String]::Copy(&quot;,$(DefineConstants),&quot;).ToLower().Contains(',useofficeinterop,'))">
       <ItemGroup>
@@ -190,7 +182,6 @@
       <Private>True</Private>
     </Reference>
   </ItemGroup>
-
   <!--
     This section defines the user source files that are part of the project.
      
@@ -206,6 +197,7 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="LatexLinear.cs" />
+    <Compile Include="Ribbon1.cs" />
     <Compile Include="Snippets.g.cs" />
     <Compile Include="SnippetEngine.cs" />
     <Compile Include="FormulaForm.cs" />
@@ -222,79 +214,24 @@
       <DependentUpon>ThisAddIn.Designer.xml</DependentUpon>
     </Compile>
   </ItemGroup>
-
+  <ItemGroup>
+    <EmbeddedResource Include="Ribbon1.xml" />
+  </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">18.0</VisualStudioVersion>
     <VSToolsPath Condition="'$(VSToolsPath)' == ''">D:\VS community\product\MSBuild\Microsoft\VisualStudio\v18.0</VSToolsPath>
   </PropertyGroup>
-
   <!-- Include the build rules for a C# project. -->
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-
   <!-- Include additional build rules for an Office application add-in. -->
   <Import Project="$(VSToolsPath)\OfficeTools\Microsoft.VisualStudio.Tools.Office.targets" Condition="'$(VSToolsPath)' != ''" />
-
   <!-- This section defines VSTO properties that describe the host-changeable project properties. -->
   <ProjectExtensions>
     <VisualStudio>
       <FlavorProperties GUID="{BAA0C2D2-18E2-41B9-852F-F413020CAA33}">
-        <!--
-          The "ProjectProperties" element describes VSTO properties that apply to the project as a whole.
-
-          ApplicationType
-            A string identifier used for dynamic templates. Not used for add-ins.
-          DebugInfoCommandLine
-            A command line to pass to the executable when debugging is started.
-          DebugInfoExeName
-            The path to the executable to start when debugging is started.
-          DebugInfoWorkingDir
-            The working directory of the application to start when debugging is started.
-          HostName
-            The name of the host as a string.
-          HostPackage
-            The GUID of the project client. Do not modify.
-          IconImageList
-            A path to a bitmap or .dll resource that defines the list of icons for the host.
-          OfficeVersion
-            The version of Microsoft Office.
-          TemplatesPath
-            A path to new item templates for host objects. Not used for add-ins.
-          VstxVersion
-            The version of VSTO or VSTA.
-        -->
-        <ProjectProperties HostName="Word"
-          HostPackage="{29A7B9D7-A7F1-4328-8EF0-6B2D1A56B2C1}"
-          ProjectCreationSetting="1"
-          OfficeVersion="15.0"
-          VstxVersion="4.0"
-          ApplicationType="Word"
-          Language="cs"
-          TemplatesPath=""
-          AddItemTemplatesGuid="{51063C3A-E220-4D12-8922-BDA915ACD783}"
-          DebugInfoExeName="#Software\Microsoft\Office\15.0\Word\InstallRoot\Path#WINWORD.EXE"
-          DebugInfoCommandLine="/x"
-          DebugInfoWorkingDir=""
-          IconImageList="" />
-        <!--
-          This section defines properties that apply to host items.
-
-          GeneratedNamespace
-            Namespace of code files contained in the folder node. Used when blueprints
-            are converted to code files.
-          Host
-            Properties of the folder node in the project.
-          IconIndex
-            Zero-based index in the IconImageList of the icon for this node.
-          Name
-            The display name of the folder node.
-        -->
+        <ProjectProperties HostName="Word" HostPackage="{29A7B9D7-A7F1-4328-8EF0-6B2D1A56B2C1}" OfficeVersion="15.0" VstxVersion="4.0" ApplicationType="Word" Language="cs" TemplatesPath="" DebugInfoExeName="#Software\Microsoft\Office\16.0\Word\InstallRoot\Path#WINWORD.EXE" DebugInfoCommandLine="/x" AddItemTemplatesGuid="{51063C3A-E220-4D12-8922-BDA915ACD783}" />
         <Host Name="Word" GeneratedCodeNamespace="WordLatexVsto" IconIndex="0">
-          <HostItem Name="ThisAddIn"
-            Code="ThisAddIn.cs"
-            CanonicalName="ThisAddIn"
-            Blueprint="ThisAddIn.Designer.xml"
-            GeneratedCode="ThisAddIn.Designer.cs"
-            IconIndex="1" />
+          <HostItem Name="ThisAddIn" Code="ThisAddIn.cs" CanonicalName="AddIn" CanActivate="false" IconIndex="1" Blueprint="ThisAddIn.Designer.xml" GeneratedCode="ThisAddIn.Designer.cs" />
         </Host>
       </FlavorProperties>
     </VisualStudio>
@@ -303,8 +240,3 @@
     <Copy SourceFiles="D:\VS community\product\Common7\IDE\PrivateAssemblies\WebView2Loader.dll" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
   </Target>
 </Project>
-
-
-
-
-

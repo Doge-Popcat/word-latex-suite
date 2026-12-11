@@ -23,6 +23,7 @@ namespace WordLatexVsto
         private int pendingPosition;
         private bool pendingDisplay;
         private bool manualPane;
+        private bool pendingSettings;
         private bool pendingValid;
         private Word.Document pendingDocument;
 
@@ -94,8 +95,13 @@ namespace WordLatexVsto
 
                 Application.WindowActivate += delegate
                 {
-                    // Switching documents must not leave a stale pane/trigger.
-                    try { if (pane != null && pane.Visible) { pane.Visible = false; } } catch { }
+                    // mk/dm panes are transient; a manually opened pane stays
+                    // open so the user can insert several formulas.
+                    try
+                    {
+                        if (!manualPane && pane != null && pane.Visible) pane.Visible = false;
+                    }
+                    catch { }
                     pendingValid = false;
                 };
                 timer = new Timer { Interval = 150 };
@@ -292,6 +298,11 @@ namespace WordLatexVsto
                         host.Post("{\"type\":\"open\",\"mode\":\"" + pendingMode + "\"}");
                         host.FocusContent();
                         host.ExecuteScript("(function(){var i=document.getElementById('input');if(i){i.focus();i.select();}})()");
+                    }
+                    if (pendingSettings)
+                    {
+                        pendingSettings = false;
+                        host.Post("{\"type\":\"settings\"}");
                     }
                     return;
                 }
@@ -595,7 +606,20 @@ namespace WordLatexVsto
 
         protected override Microsoft.Office.Core.IRibbonExtensibility CreateRibbonExtensibilityObject()
         {
-            return new Ribbon(this);
+            return new Ribbon1();
+        }
+
+        public void ShowSettings()
+        {
+            try
+            {
+                if (paneReady) host.Post("{\"type\":\"settings\"}");
+                else pendingSettings = true;
+            }
+            catch (Exception ex)
+            {
+                Log("show settings: " + ex);
+            }
         }
 
         public void OpenPaneManual()

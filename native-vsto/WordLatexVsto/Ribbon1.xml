@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="Ribbon_Load">
+  <ribbon>
+    <tabs>
+      <tab idMso="TabHome">
+        <group id="LaTeXSuiteGroup" label="LaTeX Suite">
+          <button id="LaTeXOpenPane" label="公式输入 / Formula" size="large" onAction="OnOpenPane" screentip="打开常驻公式面板 / Open the formula pane"/>
+          <button id="LaTeXSettings" label="设置 / Settings" onAction="OnSettings"/>
+          <button id="LaTeXConvertSelection" label="转换选中 / Convert" onAction="OnConvertSelection"/>
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>

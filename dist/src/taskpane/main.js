@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj3avgn";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj3avgn";
-import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj3avgn";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj3avgn";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj3il8q";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj3il8q";
+import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj3il8q";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj3il8q";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
@@ -798,7 +798,13 @@ if (new URLSearchParams(location.search).get("settings") === "1")
 if (hostBridge) {
     hostBridge.addEventListener("message", (event) => {
         const data = event && event.data ? event.data : null;
-        if (!data || data.type !== "open")
+        if (!data)
+            return;
+        if (data.type === "settings") {
+            openSettings();
+            return;
+        }
+        if (data.type !== "open")
             return;
         setMode(data.mode === "display" ? "display" : "inline");
         if (data.chemFont) {

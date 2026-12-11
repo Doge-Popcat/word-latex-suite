@@ -848,7 +848,9 @@ if (new URLSearchParams(location.search).get("settings") === "1") openSettings()
 if (hostBridge) {
   hostBridge.addEventListener("message", (event: any) => {
     const data = event && event.data ? event.data : null;
-    if (!data || data.type !== "open") return;
+    if (!data) return;
+    if (data.type === "settings") { openSettings(); return; }
+    if (data.type !== "open") return;
     setMode(data.mode === "display" ? "display" : "inline");
     if (data.chemFont) {
       setChemistryFont(String(data.chemFont));
