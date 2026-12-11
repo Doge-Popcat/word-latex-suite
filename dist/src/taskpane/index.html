@@ -685,6 +685,29 @@ code {
   line-height: 1.1;
 }
 
+/* under/overbrace sizing (override earlier rules) */
+.munder, .mover {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1;
+  margin: 0 0.05em;
+}
+
+.mover { flex-direction: column-reverse; }
+
+.munderbrace, .moverbrace {
+  font-size: 1.7em;
+  line-height: 0.42;
+  letter-spacing: 0;
+}
+
+.munderann, .moverann {
+  font-size: 0.66em;
+  line-height: 1.2;
+}
+
 </style>
   </head>
   <body>
@@ -805,6 +828,6 @@ code {
       </div>
     </div>
 
-    <script type="module" src="main.js?v=mxj4i9bo"></script>
+    <script type="module" src="main.js?v=mxj4q6hz"></script>
   </body>
 </html>

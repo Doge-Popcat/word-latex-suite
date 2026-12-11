@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxj4i96i";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxj4i96i";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxj4q6d9";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxj4q6d9";
 function isEmptyNode(node) {
     if (node.type === "run")
         return node.text === "";
@@ -373,14 +373,19 @@ class Parser {
                 return this.parseArg();
             }
             case "cancelto": {
-                this.parseArg();
-                return this.parseArg();
+                const annotation = this.parseArg();
+                const body = this.parseArg();
+                return { type: "over", body, annotation };
             }
-            case "underset":
+            case "underset": {
+                const annotation = this.parseArg();
+                const body = this.parseArg();
+                return { type: "under", body, annotation };
+            }
             case "overset": {
-                const lower = this.parseArg();
-                const upper = this.parseArg();
-                return { type: "group", body: upper.concat(lower) };
+                const annotation = this.parseArg();
+                const body = this.parseArg();
+                return { type: "over", body, annotation };
             }
             case "underbrace":
             case "overbrace": {

@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj4i96i";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj4i96i";
-import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj4i96i";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj4i96i";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj4q6d9";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj4q6d9";
+import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj4q6d9";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj4q6d9";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
@@ -274,8 +274,17 @@ input.addEventListener("input", () => {
     }
     const removed = lastValue.length - prefix - suffix;
     const inserted = value.length - prefix - suffix;
+    const caret = input.selectionStart ?? value.length;
     adjustTabstops(prefix, removed, inserted);
     lastValue = value;
+    // Typing inside the active placeholder extends it; otherwise Tab would
+    // think the caret left the snippet and stop jumping.
+    if (tabstops.length && inserted > 0) {
+        const active = tabstops.find((stop) => stop.index === tabIndex);
+        if (active && caret >= active.start) {
+            active.end = Math.max(active.end, caret);
+        }
+    }
     // Typing outside the active placeholder ends the snippet.
     if (tabstops.length && !caretInTabstop()) {
         tabstops = [];
