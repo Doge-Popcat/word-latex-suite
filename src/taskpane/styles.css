@@ -699,3 +699,22 @@ code {
   font-size: 0.66em;
   line-height: 1.2;
 }
+
+/* draw the brace as a bracket that spans the content width */
+.munderbrace, .moverbrace {
+  display: block;
+  align-self: stretch;
+  width: auto;
+  height: 0.45em;
+  font-size: 0;
+  border: 1px solid currentColor;
+  border-width: 0 1px 1px 1px;
+  border-radius: 0 0 0.4em 0.4em;
+  margin: 0.05em 0.1em 0;
+}
+
+.moverbrace {
+  border-width: 1px 1px 0 1px;
+  border-radius: 0.4em 0.4em 0 0;
+  margin: 0 0.1em 0.05em;
+}

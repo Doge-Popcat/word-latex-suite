@@ -24,8 +24,8 @@ export type MathNode =
     }
   | { type: "delim"; begin: string; end: string; body: MathNode[] }
   | { type: "acc"; chr: string; body: MathNode[] }
-  | { type: "under"; body: MathNode[]; annotation: MathNode[] }
-  | { type: "over"; body: MathNode[]; annotation: MathNode[] }
+  | { type: "under"; body: MathNode[]; annotation: MathNode[]; brace?: boolean }
+  | { type: "over"; body: MathNode[]; annotation: MathNode[]; brace?: boolean }
   | { type: "bar"; pos: "top" | "bot"; body: MathNode[] }
   | { type: "matrix"; rows: MathNode[][][]; begin: string; end: string }
   | { type: "func"; name: string; sub?: MathNode[]; body: MathNode[] }

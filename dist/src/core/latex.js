@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxj4q6d9";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxj4q6d9";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxj4yfa9";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxj4yfa9";
 function isEmptyNode(node) {
     if (node.type === "run")
         return node.text === "";
@@ -375,17 +375,17 @@ class Parser {
             case "cancelto": {
                 const annotation = this.parseArg();
                 const body = this.parseArg();
-                return { type: "over", body, annotation };
+                return { type: "over", body, annotation, brace: false };
             }
             case "underset": {
                 const annotation = this.parseArg();
                 const body = this.parseArg();
-                return { type: "under", body, annotation };
+                return { type: "under", body, annotation, brace: false };
             }
             case "overset": {
                 const annotation = this.parseArg();
                 const body = this.parseArg();
-                return { type: "over", body, annotation };
+                return { type: "over", body, annotation, brace: false };
             }
             case "underbrace":
             case "overbrace": {
@@ -399,6 +399,7 @@ class Parser {
                     type: name === "underbrace" ? "under" : "over",
                     body,
                     annotation,
+                    brace: true,
                 };
             }
             case "not": {
@@ -804,8 +805,11 @@ function emit(node) {
             const chr = under ? "⏟" : "⏞";
             const pos = under ? "bot" : "top";
             const vert = under ? "top" : "bottom";
-            const grouped = `<m:groupChr><m:groupChrPr><m:chr m:val="${chr}"/><m:pos m:val="${pos}"/><m:vertJc m:val="${vert}"/></m:groupChrPr>` +
-                `<m:e>${toOmml(node.body)}</m:e></m:groupChr>`;
+            const inner = toOmml(node.body);
+            const grouped = node.brace === false
+                ? inner
+                : `<m:groupChr><m:groupChrPr><m:chr m:val="${chr}"/><m:pos m:val="${pos}"/><m:vertJc m:val="${vert}"/></m:groupChrPr>` +
+                    `<m:e>${inner}</m:e></m:groupChr>`;
             if (under) {
                 return `<m:limLow><m:e>${grouped}</m:e><m:lim>${toOmml(node.annotation)}</m:lim></m:limLow>`;
             }
@@ -1095,8 +1099,9 @@ function htmlNode(node) {
             const brace = node.type === "under" ? "⏟" : "⏞";
             const cls = node.type === "under" ? "munder" : "mover";
             const ann = node.annotation.length ? toHtml(node.annotation) : "";
+            const braceMarkup = node.brace === false ? "" : `<span class="${cls}brace">${brace}</span>`;
             return `<span class="${cls}"><span class="${cls}body">${toHtml(node.body)}</span>` +
-                `<span class="${cls}brace">${brace}</span><span class="${cls}ann">${ann}</span></span>`;
+                `${braceMarkup}<span class="${cls}ann">${ann}</span></span>`;
         }
         case "bar":
             return `<span class="mbar ${node.pos}">${toHtml(node.body)}</span>`;
