@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj3s5rp";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj3s5rp";
-import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj3s5rp";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj3s5rp";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj420e4";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj420e4";
+import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj420e4";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj420e4";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
@@ -419,6 +419,19 @@ function autoExpand() {
 input.addEventListener("keydown", (event) => {
     const key = event.key;
     const caret = input.selectionStart ?? input.value.length;
+    // Select text, then press U/O/B/C/K/S to wrap it (LaTeX Suite VISUAL).
+    if (!event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey &&
+        /^[uobcks]$/i.test(key) &&
+        (input.selectionStart ?? 0) !== (input.selectionEnd ?? 0)) {
+        const button = document.querySelector(`.wrapbar button[data-wrap="${key.toUpperCase()}"]`);
+        if (button) {
+            event.preventDefault();
+            button.click();
+            return;
+        }
+    }
     if (key === "Tab") {
         event.preventDefault();
         if (tabstops.length) {

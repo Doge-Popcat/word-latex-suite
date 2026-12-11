@@ -360,7 +360,22 @@ class Parser {
         return { type: "run", text: this.readRawGroup(), style: "upright" };
       }
       case "cancel":
+      case "boxed": {
+        return this.parseArg();
+      }
       case "cancelto": {
+        this.parseArg();
+        return this.parseArg();
+      }
+      case "underset":
+      case "overset": {
+        const lower = this.parseArg();
+        const upper = this.parseArg();
+        return { type: "group", body: upper.concat(lower) };
+      }
+      case "underbrace":
+      case "overbrace": {
+        // Keep the annotated group; a following _{} / ^{} becomes its script.
         return this.parseArg();
       }
       case "not": {

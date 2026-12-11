@@ -451,6 +451,24 @@ input.addEventListener("keydown", (event) => {
   const key = event.key;
   const caret = input.selectionStart ?? input.value.length;
 
+  // Select text, then press U/O/B/C/K/S to wrap it (LaTeX Suite VISUAL).
+  if (
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    /^[uobcks]$/i.test(key) &&
+    (input.selectionStart ?? 0) !== (input.selectionEnd ?? 0)
+  ) {
+    const button = document.querySelector(
+      `.wrapbar button[data-wrap="${key.toUpperCase()}"]`,
+    ) as HTMLButtonElement | null;
+    if (button) {
+      event.preventDefault();
+      button.click();
+      return;
+    }
+  }
+
   if (key === "Tab") {
     event.preventDefault();
     if (tabstops.length) {

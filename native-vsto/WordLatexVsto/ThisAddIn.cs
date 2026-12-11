@@ -213,16 +213,6 @@ namespace WordLatexVsto
                 if (!display && !inline) return;
 
                 int length = display ? displayLength : inlineLength;
-                int triggerStart = caret - length;
-                if (triggerStart > 0)
-                {
-                    string previous = document.Range(triggerStart - 1, triggerStart).Text;
-                    if (previous.Length > 0 &&
-                        (char.IsLetterOrDigit(previous[0]) || previous[0] == '_'))
-                    {
-                        return; // "addm" must not trigger
-                    }
-                }
                 BeginFormula(document, caret, display, length);
             }
             catch (Exception ex)
