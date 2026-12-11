@@ -22,6 +22,7 @@ namespace WordLatexVsto
         private string pendingMode = "inline";
         private int pendingPosition;
         private bool pendingDisplay;
+        private bool manualPane;
         private bool pendingValid;
         private Word.Document pendingDocument;
 
@@ -202,6 +203,7 @@ namespace WordLatexVsto
 
         private void BeginFormula(Word.Document document, int caret, bool display, int deleteLength)
         {
+            manualPane = false;
             suppress = true;
             paneOpen = true;
             try
@@ -304,8 +306,19 @@ namespace WordLatexVsto
                 suppress = true;
                 try
                 {
-                    pane.Visible = false;
+                    if (!manualPane) pane.Visible = false;
                     InsertFormula(docx, linear, display, position);
+                    if (manualPane)
+                    {
+                        // Keep the manual pane open for repeated insertions.
+                        try
+                        {
+                            pendingPosition = Application.Selection.Start;
+                            pendingValid = true;
+                        }
+                        catch { }
+                        pane.Visible = true;
+                    }
                 }
                 finally
                 {
@@ -539,6 +552,7 @@ namespace WordLatexVsto
         {
             try
             {
+                manualPane = true;
                 pendingPosition = Application.Selection.Start;
                 pendingValid = true;
                 pendingMode = "inline";
