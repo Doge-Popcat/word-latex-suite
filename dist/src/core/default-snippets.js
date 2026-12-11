@@ -40,7 +40,7 @@ export const DEFAULT_SNIPPETS = [
     { trigger: "sts", replacement: "_\\text{$0}", options: "mA" },
     { trigger: "sq", replacement: "\\sqrt{ $0 }$1", options: "mA" },
     { trigger: /(\d)rt/, replacement: "\\sqrt[[[0]]]{ $0 }$1", options: "mA", description: "Nth RooT" },
-    { trigger: "//", replacement: "\\frac{$0}{$1}$2", options: "mA" },
+    { trigger: "//", replacement: "\\frac{$0}{$1}", options: "mA" },
     { trigger: /\bee/, replacement: "e^{ $0 }$1", options: "mA" },
     { trigger: "invs", replacement: "^{-1}", options: "mA" },
     { trigger: /([^\\])(exp|log|ln)/, replacement: "[[0]]\\[[1]]", options: "rmA" },

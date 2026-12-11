@@ -50,7 +50,7 @@ export default [
   {trigger: "sts", replacement: "_\\text{$0}", options: "mA"},
   {trigger: "sq", replacement: "\\sqrt{ $0 }$1", options: "mA"},
   {trigger: /(\d)rt/, replacement: "\\sqrt[[[0]]]{ $0 }$1", options: "mA", description: "Nth RooT"},
-  {trigger: "//", replacement: "\\frac{$0}{$1}$2", options: "mA"},
+  {trigger: "//", replacement: "\\frac{$0}{$1}", options: "mA"},
   {trigger: /\bee/, replacement: "e^{ $0 }$1", options: "mA"},
   {trigger: "invs", replacement: "^{-1}", options: "mA"},
   {trigger: /([^\\])(exp|log|ln)/, replacement: "[[0]]\\[[1]]", options: "rmA"},
@@ -213,6 +213,7 @@ export default [
   {trigger: /([A-Za-z])_\{(\d+)\}(\d)/, replacement: "[[0]]_{[[1]][[2]]}", options: "rmA", priority: -1, description: "Extend a subscript: a_{1}2 -> a_{12}"},
   {trigger: /([A-Za-z])(\d)/, replacement: "[[0]]_{[[1]]}", options: "rmA", priority: -2, description: "Auto letter subscript, e.g. a1 -> a_{1}"},
 ];
+
 
 
 
