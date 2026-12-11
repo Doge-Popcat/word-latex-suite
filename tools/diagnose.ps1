@@ -1,8 +1,13 @@
-﻿# Collect Word LaTeX Suite diagnostics into a text file on the Desktop.
+# Collect Word LaTeX Suite diagnostics into a UTF-8 report on the Desktop.
 $ErrorActionPreference = "SilentlyContinue"
 $out = Join-Path ([Environment]::GetFolderPath("Desktop")) "WordLatexSuite-diag.txt"
-function W($t) { Write-Host $t; [IO.File]::AppendAllText($out, [string]$t + [Environment]::NewLine, (New-Object Text.UTF8Encoding($false))) }
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+function W($t) {
+    Write-Host $t
+    [IO.File]::AppendAllText($out, [string]$t + [Environment]::NewLine, $utf8)
+}
 
+[IO.File]::WriteAllText($out, "", $utf8)
 W ("== Word LaTeX Suite diagnostics " + (Get-Date) + " ==")
 
 W "--- add-in registry ---"
@@ -32,19 +37,24 @@ foreach ($k in @(
 
 W "--- .NET Framework ---"
 $rel = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full").Release
-W ("Release=" + $rel + " (528040+ means 4.8)")
+W ("Release=" + $rel + " (528040 or higher means .NET 4.8)")
 
-W "--- certificate stores ---"
-$cer = "C:\Users\Public\WordLatexSuite.cer"
-foreach ($store in @("TrustedPublisher","Root")) {
-    W ("--- $store ---")
-    certutil -store $store 2>&1 | Select-String "WordLatexVsto|CN=" | Select-Object -First 5 | ForEach-Object { W $_ }
-}
+W "--- certificate stores (current user) ---"
+$foundPub = Get-ChildItem Cert:\CurrentUser\TrustedPublisher | Where-Object { $_.Subject -like "*WordLatexVsto*" }
+$foundRoot = Get-ChildItem Cert:\CurrentUser\Root | Where-Object { $_.Subject -like "*WordLatexVsto*" }
+W ("TrustedPublisher(CurrentUser) has cert=" + [bool]$foundPub)
+W ("Root(CurrentUser) has cert=" + [bool]$foundRoot)
+
+W "--- certificate stores (local machine) ---"
+$mPub = Get-ChildItem Cert:\LocalMachine\TrustedPublisher | Where-Object { $_.Subject -like "*WordLatexVsto*" }
+$mRoot = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like "*WordLatexVsto*" }
+W ("TrustedPublisher(LocalMachine) has cert=" + [bool]$mPub)
+W ("Root(LocalMachine) has cert=" + [bool]$mRoot)
 
 W "--- Word disabled items ---"
 foreach ($v in @("16.0","15.0")) {
     $r = "HKCU:\Software\Microsoft\Office\$v\Word\Resiliency"
-    if (Test-Path $r) { W ($r + " DisabledItems=" + ((Get-ItemProperty $r).DisabledItems -ne $null)) }
+    if (Test-Path $r) { W ($r + " DisabledItems=" + ([bool](Get-ItemProperty $r).DisabledItems)) }
 }
 
 W "--- pane server ---"
@@ -52,12 +62,11 @@ try { W ("HTTP " + (Invoke-WebRequest "http://localhost:3001/src/taskpane/index.
 
 W "--- add-in log ---"
 $log = Join-Path $env:APPDATA "WordLatexVsto\addin.log"
-if (Test-Path $log) { Get-Content $log -Tail 30 | ForEach-Object { W $_ } } else { W "no addin.log" }
+if (Test-Path $log) { Get-Content $log -Encoding UTF8 -Tail 30 | ForEach-Object { W $_ } } else { W "no addin.log" }
 
 W "--- install log ---"
 $ilog = Join-Path $env:LOCALAPPDATA "WordLatexSuite\install.log"
-if (Test-Path $ilog) { Get-Content $ilog -Tail 20 | ForEach-Object { W $_ } } else { W "no install.log" }
+if (Test-Path $ilog) { Get-Content $ilog -Encoding UTF8 -Tail 20 | ForEach-Object { W $_ } } else { W "no install.log" }
 
 Write-Host ""
 Write-Host "Report saved to $out"
-

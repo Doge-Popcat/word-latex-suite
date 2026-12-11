@@ -144,13 +144,13 @@ export default [
   {trigger: /parn/, replacement: "\\frac{ \\partial^{${0:n}} ${1:y} }{ \\partial ${2:x}^{${0:n}} } $2", options: "mA"},
   {trigger: /pa([A-Za-z])([A-Za-z])/, replacement: "\\frac{ \\partial [[0]] }{ \\partial [[1]] } ", options: "rm"},
   {trigger: "ddt", replacement: "\\frac{d}{dt} ", options: "mA"},
-  {trigger: "\\int", replacement: "\\int $0 \\, \\mathbf{d}${1:x} $2", options: "m"},
-  {trigger: "dint", replacement: "\\int_{${0:0}}^{${1:1}} $2 \\, \\mathbf{d}${3:x} $4", options: "mA", description: "Definite integral"},
+  {trigger: "\\int", replacement: "\\int $0 \\, d${1:x} $2", options: "m"},
+  {trigger: "dint", replacement: "\\int_{${0:0}}^{${1:1}} $2 \\, d${3:x} $4", options: "mA", description: "Definite integral"},
   {trigger: "oint", replacement: "\\oint ", options: "mA"},
   {trigger: "iint", replacement: "\\iint ", options: "mA"},
   {trigger: "iiint", replacement: "\\iiint ", options: "mA"},
-  {trigger: "oinf", replacement: "\\int_{0}^{\\infty} $0 \\, \\mathbf{d}${1:x} $2", options: "mA"},
-  {trigger: "infi", replacement: "\\int_{-\\infty}^{\\infty} $0 \\, \\mathbf{d}${1:x} $2", options: "mA"},
+  {trigger: "oinf", replacement: "\\int_{0}^{\\infty} $0 \\, d${1:x} $2", options: "mA"},
+  {trigger: "infi", replacement: "\\int_{-\\infty}^{\\infty} $0 \\, d${1:x} $2", options: "mA"},
   {trigger: /([^\\A-Za-z])(arcsin|sin|arccos|cos|arctan|tan|csc|sec|cot)/, replacement: "[[0]]\\[[1]]", options: "rmA", description: "Add backslash before trig funcs"},
   {trigger: "kbt", replacement: "k_{B}T", options: "mA"},
   {trigger: "msun", replacement: "M_{\\odot}", options: "mA"},
@@ -181,7 +181,7 @@ export default [
   {trigger: "lr|", replacement: "\\left| $0 \\right| $1", options: "mA"},
   {trigger: "lra", replacement: "\\left< $0 \\right> $1", options: "mA"},
   {trigger: "tayl", replacement: "${0:f}(${1:x} + ${2:h}) = ${0:f}(${1:x}) + ${0:f}'(${1:x})${2:h} + ${0:f}''(${1:x}) \\frac{${2:h}^{2}}{2!} + \\dots$3", options: "mA", description: "Taylor expansion"},
-  {trigger: "int", replacement: "\\int_{${0:}}^{${1:}} $2 \\, \\mathbf{d}${3:x} $4", options: "mA", description: "Integral with differential"},
+  {trigger: "int", replacement: "\\int_{${0:}}^{${1:}} $2 \\, d${3:x} $4", options: "mA", description: "Integral with differential"},
   {trigger: "mu", replacement: "\\mu", options: "mA"},
   {trigger: "nu", replacement: "\\nu", options: "mA"},
   {trigger: "pi", replacement: "\\pi", options: "mA"},
@@ -213,5 +213,6 @@ export default [
   {trigger: /([A-Za-z])_\{(\d+)\}(\d)/, replacement: "[[0]]_{[[1]][[2]]}", options: "rmA", priority: -1, description: "Extend a subscript: a_{1}2 -> a_{12}"},
   {trigger: /([A-Za-z])(\d)/, replacement: "[[0]]_{[[1]]}", options: "rmA", priority: -2, description: "Auto letter subscript, e.g. a1 -> a_{1}"},
 ];
+
 
 

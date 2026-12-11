@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * Convert an Obsidian LaTeX Suite snippet file (data.json -> snippets string)
  * into the Word LaTeX Suite snippet format.
@@ -106,7 +106,7 @@ for (const snippet of list) {
   if (typeof result.replacement === "string" && result.replacement.includes("exists")) continue;
   // Differential d should be upright/bold like the rest of the suite.
   if (typeof result.replacement === "string" && /^\\int|\\oint|\\iint/.test(result.replacement)) {
-    result.replacement = result.replacement.replace(/\, d/g, "\\, \\mathbf{d}");
+    result.replacement = result.replacement.replace(/\, d/g, "\\, d");
   }
   converted.push(result);
 }
@@ -142,7 +142,7 @@ const seen = new Set();
 const extras = [
   {
     trigger: "int",
-    replacement: "\\int_{${0:}}^{${1:}} $2 \\, \\mathbf{d}${3:x} $4",
+    replacement: "\\int_{${0:}}^{${1:}} $2 \\, d${3:x} $4",
     options: "mA",
     description: "Integral with differential",
   },
@@ -235,5 +235,6 @@ fs.writeFileSync(outputPath, lines.join("\n"), "utf8");
 console.log(
   `Wrote ${unique.length} snippets to ${outputPath}\nSkipped ${skipped.length}: ${skipped.join(", ")}`,
 );
+
 
 

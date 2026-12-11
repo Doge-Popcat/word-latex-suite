@@ -273,16 +273,19 @@ code {
 
 .mscript sup,
 .mscript sub {
-  font-size: 0.68em;
-  line-height: 0;
+  font-size: 0.7em;
+  line-height: 1;
+  position: relative;
 }
 
 .mscript sup {
-  vertical-align: 0.65em;
+  top: -0.45em;
+  vertical-align: baseline;
 }
 
 .mscript sub {
-  vertical-align: -0.35em;
+  top: 0.22em;
+  vertical-align: baseline;
 }
 
 .mrad {

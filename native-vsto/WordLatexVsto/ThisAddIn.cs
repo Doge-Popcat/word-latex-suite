@@ -394,6 +394,21 @@ namespace WordLatexVsto
                         Word.OMath math = document.OMaths[document.OMaths.Count];
                         math.Type = display ? Word.WdOMathType.wdOMathDisplay : Word.WdOMathType.wdOMathInline;
                         Word.Range paragraph = math.Range.Paragraphs[1].Range;
+                        if (display)
+                        {
+                            // InsertFile leaves an extra empty paragraph after
+                            // the display equation; remove it once.
+                            try
+                            {
+                                Word.Range next = paragraph.Next();
+                                if (next != null && next.Text != null && next.Text.Trim().Length == 0)
+                                {
+                                    next.Delete();
+                                    paragraph = math.Range.Paragraphs[1].Range;
+                                }
+                            }
+                            catch { }
+                        }
                         Application.Selection.SetRange(paragraph.End, paragraph.End);
                     }
                 }
