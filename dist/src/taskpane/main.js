@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj3il8q";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj3il8q";
-import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj3il8q";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj3il8q";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj3s5rp";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj3s5rp";
+import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj3s5rp";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj3s5rp";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
@@ -836,3 +836,35 @@ if (typeof Office !== "undefined") {
 else {
     setStatus("浏览器预览模式：插入功能需在 Word 中运行");
 }
+// U/O/B/C/K/S: wrap the current pane selection.
+document.querySelectorAll(".wrapbar button[data-wrap]").forEach((button) => {
+    button.addEventListener("click", () => {
+        const kind = button.dataset.wrap ?? "";
+        const start = input.selectionStart ?? 0;
+        const end = input.selectionEnd ?? 0;
+        const selected = input.value.slice(start, end);
+        const templates = {
+            U: `\\underbrace{ ${selected} }_{ | }`,
+            O: `\\overbrace{ ${selected} }^{ | }`,
+            B: `\\underset{ | }{ ${selected} }`,
+            C: `\\cancel{ ${selected} }`,
+            K: `\\cancelto{ | }{ ${selected} }`,
+            S: `\\sqrt{ ${selected} }`,
+        };
+        const template = templates[kind];
+        if (!template)
+            return;
+        const marker = template.indexOf("|");
+        const text = template.replace("|", "");
+        input.focus();
+        input.setSelectionRange(start, end);
+        const applied = document.execCommand("insertText", false, text);
+        if (!applied)
+            input.setRangeText(text, start, end, "end");
+        const caret = start + (marker >= 0 ? marker : text.length);
+        input.setSelectionRange(caret, caret);
+        lastValue = input.value;
+        scheduleRender();
+        setStatus(kind + " wrapped");
+    });
+});

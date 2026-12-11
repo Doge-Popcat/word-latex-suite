@@ -883,3 +883,34 @@ if (typeof Office !== "undefined") {
 
 
 
+
+// U/O/B/C/K/S: wrap the current pane selection.
+document.querySelectorAll<HTMLButtonElement>(".wrapbar button[data-wrap]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const kind = button.dataset.wrap ?? "";
+    const start = input.selectionStart ?? 0;
+    const end = input.selectionEnd ?? 0;
+    const selected = input.value.slice(start, end);
+    const templates: Record<string, string> = {
+      U: `\\underbrace{ ${selected} }_{ | }`,
+      O: `\\overbrace{ ${selected} }^{ | }`,
+      B: `\\underset{ | }{ ${selected} }`,
+      C: `\\cancel{ ${selected} }`,
+      K: `\\cancelto{ | }{ ${selected} }`,
+      S: `\\sqrt{ ${selected} }`,
+    };
+    const template = templates[kind];
+    if (!template) return;
+    const marker = template.indexOf("|");
+    const text = template.replace("|", "");
+    input.focus();
+    input.setSelectionRange(start, end);
+    const applied = document.execCommand("insertText", false, text);
+    if (!applied) input.setRangeText(text, start, end, "end");
+    const caret = start + (marker >= 0 ? marker : text.length);
+    input.setSelectionRange(caret, caret);
+    lastValue = input.value;
+    scheduleRender();
+    setStatus(kind + " wrapped");
+  });
+});

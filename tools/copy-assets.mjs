@@ -1,4 +1,4 @@
-import fs from "node:fs";
+﻿import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -47,6 +47,15 @@ if (fs.existsSync(cssPath)) {
   }
 }
 
+
+// Cache-bust the pane module so WebView2 always loads the new build.
+const stamp = Date.now().toString(36);
+for (const file of fs.readdirSync(paneOut)) {
+  if (!file.endsWith(".html")) continue;
+  const p = path.join(paneOut, file);
+  const html = fs.readFileSync(p, "utf8").replace(/main\.js\?v=[^"]+/, "main.js?v=" + stamp);
+  fs.writeFileSync(p, html, "utf8");
+}
 console.log("Copied static assets to dist/");
 
 // Vendor the mhchem parser (ESM) for \ce / \pu chemistry.
@@ -54,5 +63,6 @@ const vendorOut = path.join(root, "dist", "vendor");
 fs.mkdirSync(vendorOut, { recursive: true });
 const mhchem = path.join(root, "node_modules", "mhchemparser", "esm", "mhchemParser.js");
 if (fs.existsSync(mhchem)) fs.cpSync(mhchem, path.join(vendorOut, "mhchemParser.mjs"), { recursive: true });
+
 
 
