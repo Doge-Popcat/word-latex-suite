@@ -123,17 +123,28 @@ namespace WordLatexSuiteSetup
                     if (File.Exists(redist)) RunLong(redist, "/quiet /norestart");
                 }
 
-                Write("检查 Node.js ...");
-                string node = FindOrInstallNode();
-
                 Write("注册 Word 加载项 ...");
                 RegisterAddin();
+
+                string node = null;
+                try
+                {
+                    Write("检查 Node.js（可选，面板已不需要）...");
+                    node = FindOrInstallNode();
+                }
+                catch (Exception ex)
+                {
+                    Write("  [warn] Node setup skipped: " + ex.Message);
+                }
 
                 Write("安装数学字体 ...");
                 InstallFonts();
 
-                Write("创建开机启动任务并启动面板服务器 ...");
-                StartServer(node);
+                if (!string.IsNullOrEmpty(node))
+                {
+                    Write("创建开机启动任务并启动面板服务器 ...");
+                    StartServer(node);
+                }
 
                 Write("");
                 Write("完成。请重启 Word，然后在正文输入 mk 或 dm。");

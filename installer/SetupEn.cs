@@ -124,20 +124,33 @@ namespace WordLatexSuiteSetupEn
                     string redist = Path.Combine(payload, @"assets\vsto\vstor_redist.exe");
                     if (File.Exists(redist)) RunLong(redist, "/quiet /norestart");
                 }
-                File.WriteAllText(Path.Combine(dataDir, "config.json"),
+                string roaming = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WordLatexVsto");
+                Directory.CreateDirectory(roaming);
+                File.WriteAllText(Path.Combine(roaming, "config.json"),
                     "{\n  \"language\": \"en\",\n  \"displayTrigger\": \"dm\",\n  \"inlineTrigger\": \"mk\"\n}\n");
-
-                Write("Checking Node.js ...");
-                string node = FindOrInstallNode();
 
                 Write("Registering Word add-in ...");
                 RegisterAddin();
 
+                string node = null;
+                try
+                {
+                    Write("Checking Node.js (optional, pane no longer needs it) ...");
+                    node = FindOrInstallNode();
+                }
+                catch (Exception ex)
+                {
+                    Write("  [warn] Node setup skipped: " + ex.Message);
+                }
+
                 Write("Installing math fonts ...");
                 InstallFonts();
 
-                Write("Creating logon task and starting the pane server ...");
-                StartServer(node);
+                if (!string.IsNullOrEmpty(node))
+                {
+                    Write("Creating logon task and starting the pane server ...");
+                    StartServer(node);
+                }
 
                 Write("");
                 Write("Done. Restart Word and type mk or dm in the document.");

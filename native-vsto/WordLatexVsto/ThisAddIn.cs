@@ -137,11 +137,25 @@ namespace WordLatexVsto
             if (json.ContainsKey("displayTrigger")) displayTrigger = Convert.ToString(json["displayTrigger"]);
                 if (json.ContainsKey("inlineTrigger")) inlineTrigger = Convert.ToString(json["inlineTrigger"]);
                 if (json.ContainsKey("chemistryFont")) chemistryFont = Convert.ToString(json["chemistryFont"]);
+
+                if (!IsValidTrigger(displayTrigger)) displayTrigger = "dm";
+                if (!IsValidTrigger(inlineTrigger)) inlineTrigger = "mk";
             }
             catch (Exception ex)
             {
                 Log("config: " + ex.Message);
             }
+        }
+
+        private static bool IsValidTrigger(string trigger)
+        {
+            if (string.IsNullOrWhiteSpace(trigger)) return false;
+            if (trigger.Length > 8) return false;
+            foreach (char c in trigger)
+            {
+                if (!char.IsLetter(c)) return false;
+            }
+            return true;
         }
 
         private static bool EndsWithTrigger(string text, string trigger, out int length)
@@ -193,6 +207,16 @@ namespace WordLatexVsto
                 if (!display && !inline) return;
 
                 int length = display ? displayLength : inlineLength;
+                int triggerStart = caret - length;
+                if (triggerStart > 0)
+                {
+                    string previous = document.Range(triggerStart - 1, triggerStart).Text;
+                    if (previous.Length > 0 &&
+                        (char.IsLetterOrDigit(previous[0]) || previous[0] == '_'))
+                    {
+                        return; // "addm" must not trigger
+                    }
+                }
                 BeginFormula(document, caret, display, length);
             }
             catch (Exception ex)
@@ -300,6 +324,12 @@ namespace WordLatexVsto
                 Log("insert msg latex=[" + latex + "] linear=[" + linear + "]");
 
                 int position = pendingValid ? pendingPosition : Application.Selection.Start;
+                try
+                {
+                    Word.Document active = Application.ActiveDocument;
+                    if (active != null && pendingDocument != active) pendingDocument = active;
+                }
+                catch { }
                 pendingValid = false;
 
                 paneOpen = false;
@@ -323,12 +353,29 @@ namespace WordLatexVsto
                 finally
                 {
                     suppress = false;
+                    pendingDocument = null;
                 }
             }
             catch (Exception ex)
             {
                 Log("message: " + ex);
             }
+        }
+
+        private static Word.OMath FindMath(Word.Document document, int start, int end)
+        {
+            try
+            {
+                foreach (Word.OMath candidate in document.OMaths)
+                {
+                    if (candidate.Range.Start <= start && candidate.Range.End >= end)
+                    {
+                        return candidate;
+                    }
+                }
+            }
+            catch { }
+            try { return document.OMaths[document.OMaths.Count]; } catch { return null; }
         }
 
         private void InsertFormula(string docxBase64, string linear, bool display, int position)
@@ -404,7 +451,7 @@ namespace WordLatexVsto
 
                     if (document.OMaths.Count > 0)
                     {
-                        Word.OMath math = document.OMaths[document.OMaths.Count];
+                        Word.OMath math = FindMath(document, position, range.End);
                         math.Type = display ? Word.WdOMathType.wdOMathDisplay : Word.WdOMathType.wdOMathInline;
                         Word.Range paragraph = math.Range.Paragraphs[1].Range;
                         if (display)
@@ -430,7 +477,7 @@ namespace WordLatexVsto
                     Word.Range range = document.Range(position, position);
                     range.Text = linear;
                     document.OMaths.Add(range);
-                    Word.OMath math = document.OMaths[document.OMaths.Count];
+                    Word.OMath math = FindMath(document, range.Start, range.End);
                     math.BuildUp();
                     try { Log("built sSub=" + math.Range.WordOpenXML.Contains("<m:sSub>") + " text=[" + math.Range.Text.Replace("\r", "|").Replace("\n", "|") + "]"); } catch { }
                     try { math.Range.Font.Name = mathFont; } catch { }
@@ -475,6 +522,9 @@ namespace WordLatexVsto
                     }
                     catch { }
                     try { this.CustomTaskPanes.Remove(pane); } catch { }
+                    try { if (host != null) host.Dispose(); } catch { }
+                    paneReady = false;
+                    pendingOpen = false;
                     pane = null;
                 }
                 host = new WebViewHost { Dock = DockStyle.Fill };
@@ -592,7 +642,7 @@ namespace WordLatexVsto
                 selection.Text = linear;
                 Word.Range equation = document.Range(selection.Start, selection.Start + linear.Length);
                 document.OMaths.Add(equation);
-                Word.OMath math = document.OMaths[document.OMaths.Count];
+                Word.OMath math = FindMath(document, equation.Start, equation.End);
                 math.BuildUp();
                 math.Type = Word.WdOMathType.wdOMathInline;
                 Log("converted selection: " + latex);

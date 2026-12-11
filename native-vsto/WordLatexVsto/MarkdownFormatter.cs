@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Text.RegularExpressions;
 using Word = Microsoft.Office.Interop.Word;
 
@@ -18,8 +18,8 @@ namespace WordLatexVsto
         private static readonly Regex Bold = new Regex(@"\*\*(\S(?:[^*\r\n]*?\S)?)\*\*$");
         private static readonly Regex Highlight = new Regex(@"==(\S(?:[^=\r\n]*?\S)?)==$");
         private static readonly Regex Strike = new Regex(@"~~(\S(?:[^~\r\n]*?\S)?)~~$");
-        private static readonly Regex Italic = new Regex(@"(?<!\*)\*(\S(?:[^*\r\n]*?\S)?)\*(?!\*)");
-        private static readonly Regex ItalicUnder = new Regex(@"(?<!_)_(\S(?:[^_\r\n]*?\S)?)_(?!_)");
+        private static readonly Regex Italic = new Regex(@"(?<!\*)\*(\S(?:[^*\r\n]*?\S)?)\*(?!\*)$");
+        private static readonly Regex ItalicUnder = new Regex(@"(?<!_)_(\S(?:[^_\r\n]*?\S)?)_(?!_)$");
 
         public static bool TryFormat(Word.Application app)
         {
@@ -39,7 +39,8 @@ namespace WordLatexVsto
                 return (Options.Bold && Apply(app, start, before, Bold, "bold"))
                     || (Options.Highlight && Apply(app, start, before, Highlight, "highlight"))
                     || (Options.Strike && Apply(app, start, before, Strike, "strike"))
-                    || (Options.Italic && Apply(app, start, before, Italic, "italic"));
+                    || (Options.Italic && Apply(app, start, before, Italic, "italic"))
+                    || (Options.Italic && Apply(app, start, before, ItalicUnder, "italic"));
 
             }
             catch { return false; }
