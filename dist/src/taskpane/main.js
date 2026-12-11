@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj4yfa9";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj4yfa9";
-import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj4yfa9";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj4yfa9";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj54eoq";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj54eoq";
+import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj54eoq";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj54eoq";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
@@ -450,30 +450,11 @@ input.addEventListener("keydown", (event) => {
                 selectTabstop(next.tabstop);
                 return;
             }
-            // Snippet finished: move the caret past the enclosing braces instead of
-            // leaving it inside `{}` (frac, _, rd ...).
+            // Snippet finished: always leave the placeholder region. Jumping to the
+            // end is predictable even when nested braces make the scan ambiguous.
             tabstops = [];
             tabIndex = -1;
-            {
-                const value = input.value;
-                const start = input.selectionStart ?? value.length;
-                let depth = 0;
-                let i = start;
-                for (; i < value.length; i++) {
-                    const ch = value[i];
-                    if (ch === "{")
-                        depth++;
-                    else if (ch === "}") {
-                        if (depth === 0) {
-                            i++;
-                            break;
-                        }
-                        depth--;
-                    }
-                }
-                const target = i < value.length ? i : value.length;
-                input.setSelectionRange(target, target);
-            }
+            input.setSelectionRange(input.value.length, input.value.length);
             scheduleRender();
             return;
         }
@@ -481,6 +462,13 @@ input.addEventListener("keydown", (event) => {
             return;
         if (!enabled)
             return;
+        // If the placeholders were lost (e.g. a frac expansion was edited), still
+        // leave the formula region instead of inserting two spaces inside it.
+        if (input.value.includes("\\frac")) {
+            input.setSelectionRange(input.value.length, input.value.length);
+            scheduleRender();
+            return;
+        }
         if (tryFractionSugar())
             return;
         const expansion = expandAtCaret(input.value, caret, snippets);

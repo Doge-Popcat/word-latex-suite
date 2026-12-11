@@ -487,31 +487,23 @@ input.addEventListener("keydown", (event) => {
         selectTabstop(next.tabstop);
         return;
       }
-      // Snippet finished: move the caret past the enclosing braces instead of
-      // leaving it inside `{}` (frac, _, rd ...).
+      // Snippet finished: always leave the placeholder region. Jumping to the
+      // end is predictable even when nested braces make the scan ambiguous.
       tabstops = [];
       tabIndex = -1;
-      {
-        const value = input.value;
-        const start = input.selectionStart ?? value.length;
-        let depth = 0;
-        let i = start;
-        for (; i < value.length; i++) {
-          const ch = value[i];
-          if (ch === "{") depth++;
-          else if (ch === "}") {
-            if (depth === 0) { i++; break; }
-            depth--;
-          }
-        }
-        const target = i < value.length ? i : value.length;
-        input.setSelectionRange(target, target);
-      }
+      input.setSelectionRange(input.value.length, input.value.length);
       scheduleRender();
       return;
     }
     if (event.shiftKey) return;
     if (!enabled) return;
+    // If the placeholders were lost (e.g. a frac expansion was edited), still
+    // leave the formula region instead of inserting two spaces inside it.
+    if (input.value.includes("\\frac")) {
+      input.setSelectionRange(input.value.length, input.value.length);
+      scheduleRender();
+      return;
+    }
     if (tryFractionSugar()) return;
 
     const expansion = expandAtCaret(input.value, caret, snippets);
