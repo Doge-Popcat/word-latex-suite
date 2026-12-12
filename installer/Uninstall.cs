@@ -144,7 +144,7 @@ namespace WordLatexSuiteUninstall
                 {
                     // The uninstaller cannot delete its own exe; let cmd do it
                     // after this process exits.
-                    string args = "/c ping -n 3 127.0.0.1 >nul & del /f /q \"" + self + "\" & rmdir /s /q \"" + dataDir + "\"";
+                    string args = "/c ping -n 12 127.0.0.1 >nul & del /f /q \"" + self + "\" & rmdir /s /q \"" + dataDir + "\"";
                     Process.Start(new ProcessStartInfo("cmd.exe", args) { CreateNoWindow = true, UseShellExecute = false });
                 }
             }

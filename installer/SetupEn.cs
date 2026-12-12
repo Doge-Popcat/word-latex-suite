@@ -99,6 +99,7 @@ namespace WordLatexSuiteSetupEn
                     MessageBox.Show("Please close Word before installing.", "Word LaTeX Suite");
                     return;
                 }
+                Run("schtasks.exe", "/Delete /TN WordLatexSuiteServer /F");
                 if (!Directory.Exists(payload)) { Write("payload folder not found. Extract the whole zip first."); return; }
 
                 // Copy into a path without spaces/non-ASCII characters: VSTO
@@ -129,7 +130,7 @@ namespace WordLatexSuiteSetupEn
                     }
                     catch { }
                     if (!certOk) Write("  [warn] TrustedPublisher check failed; VSTO may refuse to load the add-in.");
-                    Run("certutil.exe", "-addstore -f Root \"" + cer + "\"");
+                    
                 }
 
                 bool hasVsto = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R") != null
@@ -283,7 +284,7 @@ namespace WordLatexSuiteSetupEn
                 using (var key = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WordLatexSuite"))
                 {
                     key.SetValue("DisplayName", "Word LaTeX Suite");
-                    key.SetValue("DisplayVersion", "0.5.4");
+                    key.SetValue("DisplayVersion", "0.6.7");
                     key.SetValue("Publisher", "Doge-Popcat");
                     key.SetValue("InstallLocation", dataDir);
                     string uninstaller = Path.Combine(dataDir, "Uninstall.exe");
@@ -313,12 +314,16 @@ namespace WordLatexSuiteSetupEn
             }
             catch { }
             const string key = @"Software\Microsoft\Office\Word\Addins\WordLatexVsto";
-            using (var k = Registry.LocalMachine.CreateSubKey(key))
+            foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
             {
-                k.SetValue("Description", "Word LaTeX Suite");
-                k.SetValue("FriendlyName", "Word LaTeX Suite");
-                k.SetValue("LoadBehavior", 3, RegistryValueKind.DWord);
-                k.SetValue("Manifest", new Uri(vsto).AbsoluteUri + "|vstolocal");
+                using (var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view))
+                using (var k = root.CreateSubKey(key))
+                {
+                    k.SetValue("Description", "Word LaTeX Suite");
+                    k.SetValue("FriendlyName", "Word LaTeX Suite");
+                    k.SetValue("LoadBehavior", 3, RegistryValueKind.DWord);
+                    k.SetValue("Manifest", new Uri(vsto).AbsoluteUri + "|vstolocal");
+                }
             }
             Write("  Registered HKCU\\" + key);
 
