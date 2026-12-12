@@ -474,7 +474,7 @@ namespace WordLatexVsto
                 }
             }
             catch { }
-            try { return document.OMaths[document.OMaths.Count]; } catch { return null; }
+            return null;
         }
 
         private void InsertFormula(string docxBase64, string linear, bool display, int position)
@@ -526,7 +526,11 @@ namespace WordLatexVsto
                             break;
                         }
                     }
-                    if (math == null) math = document.OMaths[document.OMaths.Count];
+                    if (math == null)
+                    {
+                        Log("inline: new OMath not found");
+                        return;
+                    }
                     math.BuildUp();
                     try { Log("built sSub=" + math.Range.WordOpenXML.Contains("<m:sSub>") + " text=[" + math.Range.Text.Replace("\r", "|").Replace("\n", "|") + "]"); } catch { }
                     try { math.Range.Font.Name = mathFont; } catch { }
@@ -536,8 +540,13 @@ namespace WordLatexVsto
                         math.Range.Font.Name = chemistryFont;
                     }
                     // Put the caret after the trailing space, outside the Word
-                    // equation editing box; End itself is still inside it.
-                    int after = math.Range.End + 1;
+                    // equation editing box; only skip it when it really exists.
+                    int after = math.Range.End;
+                    try
+                    {
+                        if (after < document.Content.End && document.Range(after, after + 1).Text == " ") after++;
+                    }
+                    catch { }
                     if (after > document.Content.End) after = math.Range.End;
                     Application.Selection.SetRange(after, after);
                 }
@@ -554,24 +563,31 @@ namespace WordLatexVsto
                     if (document.OMaths.Count > 0)
                     {
                         Word.OMath math = FindMath(document, position, range.End);
-                        math.Type = display ? Word.WdOMathType.wdOMathDisplay : Word.WdOMathType.wdOMathInline;
-                        Word.Range paragraph = math.Range.Paragraphs[1].Range;
-                        if (display)
+                        if (math != null)
                         {
-                            // InsertFile leaves an extra empty paragraph after
-                            // the display equation; remove it once.
-                            try
+                            math.Type = display ? Word.WdOMathType.wdOMathDisplay : Word.WdOMathType.wdOMathInline;
+                            Word.Range paragraph = math.Range.Paragraphs[1].Range;
+                            if (display)
                             {
-                                Word.Range next = paragraph.Next();
-                                if (next != null && next.Text != null && next.Text.Trim().Length == 0)
+                                // InsertFile leaves an extra empty paragraph after
+                                // the display equation; remove it once.
+                                try
                                 {
-                                    next.Delete();
-                                    paragraph = math.Range.Paragraphs[1].Range;
+                                    Word.Range next = paragraph.Next();
+                                    if (next != null && next.Text != null && next.Text.Trim().Length == 0)
+                                    {
+                                        next.Delete();
+                                        paragraph = math.Range.Paragraphs[1].Range;
+                                    }
                                 }
+                                catch { }
                             }
-                            catch { }
+                            Application.Selection.SetRange(paragraph.End, paragraph.End);
                         }
-                        Application.Selection.SetRange(paragraph.End, paragraph.End);
+                        else
+                        {
+                            Log("docx: new OMath not found");
+                        }
                     }
                 }
                 else if (!string.IsNullOrWhiteSpace(linear))
@@ -580,6 +596,11 @@ namespace WordLatexVsto
                     range.Text = linear;
                     document.OMaths.Add(range);
                     Word.OMath math = FindMath(document, range.Start, range.End);
+                    if (math == null)
+                    {
+                        Log("linear: new OMath not found");
+                        return;
+                    }
                     math.BuildUp();
                     try { Log("built sSub=" + math.Range.WordOpenXML.Contains("<m:sSub>") + " text=[" + math.Range.Text.Replace("\r", "|").Replace("\n", "|") + "]"); } catch { }
                     try { math.Range.Font.Name = mathFont; } catch { }
@@ -804,12 +825,22 @@ namespace WordLatexVsto
                 Word.Range selection = Application.Selection.Range;
                 string text = selection.Text;
                 if (string.IsNullOrWhiteSpace(text)) return;
+                if (text.IndexOf('\r') >= 0 || text.IndexOf('\a') >= 0)
+                {
+                    Log("convert: multi-paragraph/cell selection skipped");
+                    return;
+                }
                 string latex = text.Trim();
                 string linear = LatexLinear.Convert(latex);
                 selection.Text = linear;
                 Word.Range equation = document.Range(selection.Start, selection.Start + linear.Length);
                 document.OMaths.Add(equation);
                 Word.OMath math = FindMath(document, equation.Start, equation.End);
+                if (math == null)
+                {
+                    Log("convert: new OMath not found");
+                    return;
+                }
                 math.BuildUp();
                 math.Type = Word.WdOMathType.wdOMathInline;
                 Log("converted selection: " + latex);

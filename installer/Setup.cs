@@ -92,6 +92,11 @@ namespace WordLatexSuiteSetup
                     MessageBox.Show("Microsoft Edge WebView2 Runtime was not found. Install it from https://developer.microsoft.com/microsoft-edge/webview2/ and run setup again.", "Word LaTeX Suite");
                     return;
                 }
+                if (Process.GetProcessesByName("WINWORD").Length > 0)
+                {
+                    MessageBox.Show("Please close Word before installing.", "Word LaTeX Suite");
+                    return;
+                }
                 if (!Directory.Exists(payload))
                 {
                     Write("找不到 payload 目录，请完整解压压缩包。");
@@ -254,7 +259,7 @@ namespace WordLatexSuiteSetup
                 using (var key = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WordLatexSuite"))
                 {
                     key.SetValue("DisplayName", "Word LaTeX Suite");
-                    key.SetValue("DisplayVersion", "0.5.0");
+                    key.SetValue("DisplayVersion", "0.5.4");
                     key.SetValue("Publisher", "Doge-Popcat");
                     key.SetValue("InstallLocation", dataDir);
                     string uninstaller = Path.Combine(dataDir, "Uninstall.exe");
