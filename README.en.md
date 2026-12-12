@@ -140,4 +140,4 @@ Code is MIT. Bundled math fonts are SIL OFL / GUST licensed (see `assets/fonts`)
 - Uninstall from Settings → Apps → **Word LaTeX Suite**, or run `Uninstall.exe` in the install directory.
 - Removes ProgramData, HKLM/HKCU add-in keys, ARP entry, `%APPDATA%\WordLatexVsto`, `%LOCALAPPDATA%\WordLatexVsto` (WebView2 profile).
 - Legacy 0.4/0.5 installs (HKCU + `%LOCALAPPDATA%\WordLatexSuite`) are cleaned by a RunOnce task at the next sign-in.
-- WebView2 Runtime is not bundled; if missing, setup asks whether to continue and the pane needs [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+- WebView2 Runtime is not bundled; if missing, setup downloads the official bootstrapper and installs it silently, then asks whether to continue; the pane needs [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).

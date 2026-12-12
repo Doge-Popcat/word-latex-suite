@@ -4,7 +4,7 @@
  * The engine works on plain text + caret offset, which makes it usable in the
  * task pane (and unit-testable without Word).
  */
-import { SYMBOLS } from "./symbols.js?v=mxk1b124";
+import { SYMBOLS } from "./symbols.js?v=mxk1we94";
 /** Command names that must not be re-expanded from their own tail. */
 const KNOWN_COMMANDS = new Set(Object.keys(SYMBOLS).map((name) => name.toLowerCase()));
 const MARK_START = "\uE000";

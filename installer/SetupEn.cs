@@ -322,8 +322,8 @@ namespace WordLatexSuiteSetupEn
                 using (var key = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WordLatexSuite"))
                 {
                     key.SetValue("DisplayName", "Word LaTeX Suite");
-                    key.SetValue("DisplayVersion", "0.6.7");
-                    key.SetValue("EstimatedSize", 80000, RegistryValueKind.DWord);
+                    key.SetValue("DisplayVersion", "0.7.1");
+                    key.SetValue("EstimatedSize", 95000, RegistryValueKind.DWord);
                     key.SetValue("Publisher", "Doge-Popcat");
                     key.SetValue("InstallLocation", dataDir);
                     string uninstaller = Path.Combine(dataDir, "Uninstall.exe");

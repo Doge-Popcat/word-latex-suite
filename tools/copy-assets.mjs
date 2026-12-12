@@ -1,4 +1,4 @@
-﻿import fs from "node:fs";
+import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -26,6 +26,7 @@ if (fs.existsSync(cmdSrc)) {
 const iconDir = path.join(root, "assets");
 if (fs.existsSync(iconDir)) {
   for (const file of fs.readdirSync(iconDir)) {
+    if (file === "vsto" || file === "webview2") continue;
     fs.cpSync(path.join(iconDir, file), path.join(assetsOut, file), { recursive: true });
   }
 }

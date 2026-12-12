@@ -164,4 +164,4 @@ npm run audit          # 简写渲染审计（build/audit-*.html）
 - 卸载入口：Windows「设置 → 应用 → 已安装的应用」中的 **Word LaTeX Suite**，或安装目录下的 `Uninstall.exe`；
 - 卸载会清理 ProgramData、HKLM/HKCU 加载项键、ARP 条目、`%APPDATA%\WordLatexVsto`、`%LOCALAPPDATA%\WordLatexVsto`（WebView2 profile）；
 - 旧版（0.4/0.5，HKCU + `%LOCALAPPDATA%\WordLatexSuite`）会在下次登录时通过 RunOnce 清理；
-- WebView2 Runtime 不随包分发：缺失时安装器会询问是否继续，面板需先安装 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 才能使用。
+- WebView2 Runtime 不随包分发：缺失时安装器会尝试下载官方 bootstrapper 并静默安装；失败后才询问是否继续，面板需先安装 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 才能使用。
