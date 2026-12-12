@@ -138,7 +138,7 @@ namespace WordLatexVsto
                     string inner = element.InnerXml;
                     XmlElement group = FindFirst(element, "groupChr");
                     string body = group != null ? Child(group, "e") : Child(element, "e");
-                    if (inner.IndexOf("⏟", StringComparison.Ordinal) >= 0)
+                    if (group != null || inner.IndexOf("⏟", StringComparison.Ordinal) >= 0)
                         return "\\underbrace{" + body + "}_{" + lim + "}";
                     if (inner.IndexOf("⏞", StringComparison.Ordinal) >= 0)
                         return "\\overbrace{" + body + "}_{" + lim + "}";
@@ -150,7 +150,7 @@ namespace WordLatexVsto
                     string inner = element.InnerXml;
                     XmlElement group = FindFirst(element, "groupChr");
                     string body = group != null ? Child(group, "e") : Child(element, "e");
-                    if (inner.IndexOf("⏞", StringComparison.Ordinal) >= 0)
+                    if (group != null || inner.IndexOf("⏞", StringComparison.Ordinal) >= 0)
                         return "\\overbrace{" + body + "}^{" + lim + "}";
                     if (inner.IndexOf("⏟", StringComparison.Ordinal) >= 0)
                         return "\\underbrace{" + body + "}^{" + lim + "}";

@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxjxc9o0";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxjxc9o0";
-import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxjxc9o0";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxjxc9o0";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxjxuwwk";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxjxuwwk";
+import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxjxuwwk";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxjxuwwk";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
@@ -609,7 +609,15 @@ async function insertEquation(target) {
     }
     const latex = input.value.trim();
     if (!latex) {
-        setStatus("先输入一个 LaTeX 公式", true);
+        // Empty formula: insert nothing; the host simply hides a transient pane.
+        if (hostBridge) {
+            hostBridge.postMessage({ type: "insert", latex: "", linear: "", display: target === "display", docx: "" }, "*");
+        }
+        input.value = "";
+        lastValue = "";
+        tabstops = [];
+        scheduleRender();
+        setStatus("空公式，未插入");
         return;
     }
     // VSTO host: hand the formula to the native add-in, which inserts it and

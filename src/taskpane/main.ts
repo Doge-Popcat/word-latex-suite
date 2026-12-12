@@ -646,7 +646,18 @@ async function insertEquation(target: Mode): Promise<void> {
   }
   const latex = input.value.trim();
   if (!latex) {
-    setStatus("先输入一个 LaTeX 公式", true);
+    // Empty formula: insert nothing; the host simply hides a transient pane.
+    if (hostBridge) {
+      hostBridge.postMessage(
+        { type: "insert", latex: "", linear: "", display: target === "display", docx: "" },
+        "*",
+      );
+    }
+    input.value = "";
+    lastValue = "";
+    tabstops = [];
+    scheduleRender();
+    setStatus("空公式，未插入");
     return;
   }
 
