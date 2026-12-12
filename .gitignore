@@ -6,3 +6,6 @@ dist/test/
 release/
 *.zip
 assets/vsto/*.exe
+
+assets/webview2/WebView2RuntimeInstaller.exe
+

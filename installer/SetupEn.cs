@@ -94,7 +94,25 @@ namespace WordLatexSuiteSetupEn
             {
                 if (!WebView2Present())
                 {
-                    if (MessageBox.Show("Microsoft Edge WebView2 Runtime was not found. Install anyway? The pane will not work until it is installed.", "Word LaTeX Suite", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                    string wv = Path.Combine(Path.GetTempPath(), "MicrosoftEdgeWebView2Setup.exe");
+                    try
+                    {
+                        Write("Downloading Microsoft Edge WebView2 Runtime ...");
+                        using (var client = new WebClient())
+                        {
+                            client.DownloadFile("https://go.microsoft.com/fwlink/p/?LinkId=2124703", wv);
+                        }
+                        RunLong(wv, "/silent /install");
+                        for (int i = 0; i < 20 && !WebView2Present(); i++)
+                        {
+                            System.Threading.Thread.Sleep(1000);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Write("[warn] WebView2 install failed: " + ex.Message);
+                    }
+                    if (!WebView2Present() && MessageBox.Show("WebView2 Runtime is still missing. The pane will not work. Continue anyway?", "Word LaTeX Suite", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                 }
                 if (Process.GetProcessesByName("WINWORD").Length > 0)
                 {
