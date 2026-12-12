@@ -13,6 +13,7 @@ namespace WordLatexVsto
     public partial class ThisAddIn
     {
         private Timer timer;
+        private Timer focusTimer;
         private WebViewHost host;
         private Microsoft.Office.Tools.CustomTaskPane pane;
 
@@ -117,6 +118,8 @@ namespace WordLatexVsto
                 timer = new Timer { Interval = 150 };
                 timer.Tick += delegate { Poll(); };
                 timer.Start();
+                focusTimer = new Timer { Interval = 180 };
+                focusTimer.Tick += delegate { focusTimer.Stop(); FocusDocument(); };
                 KeyboardWatcher.Start();
                 Log("startup ok");
             }
@@ -448,20 +451,14 @@ namespace WordLatexVsto
                     {
                         // Hand the keyboard back to the document instead of
                         // leaving focus inside the hidden WebView2 pane.
-                        try
+                        FocusDocument();
+                        if (focusTimer != null)
                         {
-                            if (Application.ActiveWindow != null) Application.ActiveWindow.Activate();
-                            Application.Activate();
-                            if (Application.ActiveWindow != null)
-                            {
-                                SetForegroundWindow((IntPtr)Application.ActiveWindow.Hwnd);
-                                Application.ActiveWindow.SetFocus();
-                                Application.ActiveWindow.ActivePane.Activate();
-                                IntPtr docHwnd = FindWindowEx((IntPtr)Application.ActiveWindow.Hwnd, IntPtr.Zero, "_WwG", null);
-                                if (docHwnd != IntPtr.Zero) SetFocus(docHwnd);
-                            }
+                            // WebView2 can re-grab focus while the pane hides;
+                            // repeat after the message loop settles.
+                            focusTimer.Stop();
+                            focusTimer.Start();
                         }
-                        catch { }
                     }
                 }
             }
@@ -759,6 +756,20 @@ namespace WordLatexVsto
         {
             if (value == null) return "";
             return value.Replace("\\", "\\\\").Replace("\"", "\\\"");
+        }
+
+        private void FocusDocument()
+        {
+            try
+            {
+                if (Application.ActiveWindow == null) return;
+                IntPtr hwnd = (IntPtr)Application.ActiveWindow.Hwnd;
+                SetForegroundWindow(hwnd);
+                Application.ActiveWindow.SetFocus();
+                IntPtr editHwnd = FindWindowEx(hwnd, IntPtr.Zero, "_WwG", null);
+                if (editHwnd != IntPtr.Zero) SetFocus(editHwnd);
+            }
+            catch { }
         }
 
         public void ShowSettings()
