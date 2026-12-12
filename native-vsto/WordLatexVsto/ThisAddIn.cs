@@ -228,6 +228,7 @@ namespace WordLatexVsto
         private void BeginFormula(Word.Document document, int caret, bool display, int deleteLength)
         {
             manualPane = false;
+            editingExisting = false;
             suppress = true;
             paneOpen = true;
             try
@@ -326,6 +327,18 @@ namespace WordLatexVsto
                 string docx = data.ContainsKey("docx") ? Convert.ToString(data["docx"]) : null;
                 string latex = data.ContainsKey("latex") ? Convert.ToString(data["latex"]) : "";
                 string linear = data.ContainsKey("linear") ? Convert.ToString(data["linear"]) : LatexLinear.Convert(latex);
+                if (string.IsNullOrWhiteSpace(latex) && string.IsNullOrWhiteSpace(linear) &&
+                    string.IsNullOrWhiteSpace(docx))
+                {
+                    // Empty input: insert nothing (and keep any formula being edited).
+                    editingExisting = false;
+                    pendingValid = false;
+                    if (pane != null)
+                    {
+                        pane.Visible = manualPane;
+                    }
+                    return;
+                }
                 Log("insert msg latex=[" + latex + "] linear=[" + linear + "]");
 
                 int position = pendingValid ? pendingPosition : Application.Selection.Start;
@@ -623,6 +636,10 @@ namespace WordLatexVsto
             {
                 if (suppress || !paneReady) return;
                 if (selection == null || selection.OMaths.Count == 0) return;
+                // Only a click (collapsed caret) inside the equation opens the
+                // editor; dragging a selection must stay in Word so Backspace
+                // can delete it.
+                if (selection.Type != Word.WdSelectionType.wdSelectionIP) return;
                 Word.OMath math = selection.OMaths[1];
                 editStart = math.Range.Start;
                 editEnd = math.Range.End;
@@ -672,6 +689,7 @@ namespace WordLatexVsto
             try
             {
                 manualPane = true;
+                editingExisting = false;
                 pendingPosition = Application.Selection.Start;
                 pendingValid = true;
                 pendingMode = "inline";

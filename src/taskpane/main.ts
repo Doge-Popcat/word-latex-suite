@@ -491,19 +491,28 @@ input.addEventListener("keydown", (event) => {
       // end is predictable even when nested braces make the scan ambiguous.
       tabstops = [];
       tabIndex = -1;
-      input.setSelectionRange(input.value.length, input.value.length);
+      {
+        // Jump past the nearest closing brace of the current group (rd inside
+        // int must stay inside the integral); fall back to the input end.
+        const value = input.value;
+        const start = input.selectionStart ?? value.length;
+        let depth = 0;
+        let i = start;
+        for (; i < value.length; i++) {
+          if (value[i] === "{") depth++;
+          else if (value[i] === "}") {
+            if (depth === 0) { i++; break; }
+            depth--;
+          }
+        }
+        const target = i < value.length ? i : value.length;
+        input.setSelectionRange(target, target);
+      }
       scheduleRender();
       return;
     }
     if (event.shiftKey) return;
     if (!enabled) return;
-    // If the placeholders were lost (e.g. a frac expansion was edited), still
-    // leave the formula region instead of inserting two spaces inside it.
-    if (input.value.includes("\\frac")) {
-      input.setSelectionRange(input.value.length, input.value.length);
-      scheduleRender();
-      return;
-    }
     if (tryFractionSugar()) return;
 
     const expansion = expandAtCaret(input.value, caret, snippets);
