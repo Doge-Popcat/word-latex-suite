@@ -113,6 +113,7 @@ namespace WordLatexVsto
                 timer = new Timer { Interval = 150 };
                 timer.Tick += delegate { Poll(); };
                 timer.Start();
+                KeyboardWatcher.Start();
                 Log("startup ok");
             }
             catch (Exception ex)
@@ -126,6 +127,7 @@ namespace WordLatexVsto
             try
             {
                 if (timer != null) timer.Stop();
+                KeyboardWatcher.Stop();
             }
             catch { }
         }
@@ -218,19 +220,14 @@ namespace WordLatexVsto
                 bool inline = EndsWithTrigger(text, inlineTrigger, out inlineLength);
                 if (!display && !inline) return;
 
-                int length = display ? displayLength : inlineLength;
-                int triggerStart = caret - length;
-                if (triggerStart > 0)
-                {
-                    string previous = document.Range(triggerStart - 1, triggerStart).Text;
-                    if (previous.Length > 0 &&
-                        (char.IsLetterOrDigit(previous[0]) || previous[0] == '_'))
-                    {
-                        // "admin"/"addm" contain dm but are not triggers.
-                        return;
-                    }
-                }
-                BeginFormula(document, caret, display, length);
+                // Only a physically typed mk/dm opens the pane; text that
+                // merely ends with those letters (paste, admin) is ignored.
+                if (display && !KeyboardWatcher.ConsumeDm()) displayLength = 0;
+                if (inline && !KeyboardWatcher.ConsumeMk()) inlineLength = 0;
+                if (displayLength == 0 && inlineLength == 0) return;
+                bool useDisplay = displayLength > 0;
+                int length = useDisplay ? displayLength : inlineLength;
+                BeginFormula(document, caret, useDisplay, length);
             }
             catch (Exception ex)
             {
@@ -425,6 +422,17 @@ namespace WordLatexVsto
                 {
                     suppress = false;
                     pendingDocument = null;
+                    if (!manualPane)
+                    {
+                        // Hand the keyboard back to the document instead of
+                        // leaving focus inside the hidden WebView2 pane.
+                        try
+                        {
+                            if (Application.ActiveWindow != null) Application.ActiveWindow.Activate();
+                            Application.Activate();
+                        }
+                        catch { }
+                    }
                 }
             }
             catch (Exception ex)
