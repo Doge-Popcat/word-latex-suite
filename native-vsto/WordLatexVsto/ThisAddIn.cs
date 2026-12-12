@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -172,6 +173,22 @@ namespace WordLatexVsto
             return true;
         }
 
+        private static bool BoundaryOk(Word.Document document, int caret, int length)
+        {
+            try
+            {
+                int start = caret - length;
+                if (start <= 0) return true;
+                string previous = document.Range(start - 1, start).Text;
+                if (previous.Length == 0) return true;
+                return !(char.IsLetterOrDigit(previous[0]) || previous[0] == '_');
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private static bool EndsWithTrigger(string text, string trigger, out int length)
         {
             length = 0;
@@ -220,12 +237,14 @@ namespace WordLatexVsto
                 bool inline = EndsWithTrigger(text, inlineTrigger, out inlineLength);
                 if (!display && !inline) return;
 
-                // Only a physically typed mk/dm opens the pane; text that
-                // merely ends with those letters (paste, admin) is ignored.
-                if (display && !KeyboardWatcher.ConsumeDm()) displayLength = 0;
-                if (inline && !KeyboardWatcher.ConsumeMk()) inlineLength = 0;
-                if (displayLength == 0 && inlineLength == 0) return;
-                bool useDisplay = displayLength > 0;
+                // Prefer the physical keyboard hook; fall back to a word
+                // boundary so a failed hook never disables mk/dm entirely.
+                bool typedDisplay = display && KeyboardWatcher.ConsumeDm();
+                bool typedInline = inline && KeyboardWatcher.ConsumeMk();
+                if (display && !typedDisplay && BoundaryOk(document, caret, displayLength)) typedDisplay = true;
+                if (inline && !typedInline && BoundaryOk(document, caret, inlineLength)) typedInline = true;
+                if (!typedDisplay && !typedInline) return;
+                bool useDisplay = typedDisplay;
                 int length = useDisplay ? displayLength : inlineLength;
                 BeginFormula(document, caret, useDisplay, length);
             }
@@ -430,6 +449,10 @@ namespace WordLatexVsto
                         {
                             if (Application.ActiveWindow != null) Application.ActiveWindow.Activate();
                             Application.Activate();
+                            if (Application.ActiveWindow != null)
+                            {
+                                SetForegroundWindow((IntPtr)Application.ActiveWindow.Hwnd);
+                            }
                         }
                         catch { }
                     }
