@@ -134,7 +134,7 @@ namespace WordLatexSuiteSetupEn
                 // redistributable is bundled so this works offline.
                 bool hasVsto64 = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R") != null
                     || Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4") != null;
-                if (!hasVsto64 && Environment.Is64BitOperatingSystem)
+                if (!hasVsto64 && Environment.Is64BitOperatingSystem && !IsOffice32Bit())
                 {
                     string msi = Path.Combine(payload, @"assets\vsto\x64\vstor40_x64.MSI");
                     if (File.Exists(msi))
@@ -231,6 +231,19 @@ namespace WordLatexSuiteSetupEn
             return nodeExe;
         }
 
+        private static bool IsOffice32Bit()
+        {
+            try
+            {
+                using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Office\ClickToRun\Configuration"))
+                {
+                    if (key != null && Convert.ToString(key.GetValue("Platform")) == "x86") return true;
+                }
+                string x86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+                return File.Exists(Path.Combine(x86, @"Microsoft Office\root\Office16\WINWORD.EXE"));
+            }
+            catch { return false; }
+        }
         private void WriteArpEntry()
         {
             try
