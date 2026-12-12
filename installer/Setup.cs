@@ -4,6 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -70,6 +71,9 @@ namespace WordLatexSuiteSetup
                 return user != null && user.GetValue("pv") != null;
             }
         }
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
+
         private void Write(string message)
         {
             log.AppendText(message + Environment.NewLine);
@@ -182,6 +186,8 @@ namespace WordLatexSuiteSetup
 
                 Write("安装数学字体 ...");
                 InstallFonts();
+                IntPtr ignored;
+                SendMessageTimeout(new IntPtr(0xffff), 0x001D, IntPtr.Zero, IntPtr.Zero, 0x0002, 1000, out ignored);
 
                 if (!string.IsNullOrEmpty(node))
                 {
