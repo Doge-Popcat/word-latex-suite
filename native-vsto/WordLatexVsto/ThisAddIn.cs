@@ -247,10 +247,10 @@ namespace WordLatexVsto
                 // boundary so a failed hook never disables mk/dm entirely.
                 bool typedDisplay = display && KeyboardWatcher.ConsumeDm();
                 bool typedInline = inline && KeyboardWatcher.ConsumeMk();
-                // Only when the hook is unavailable: require freshly changed
-                // text, so pre-existing "mk"/"dm" in a document is never
-                // deleted just because the caret sits after it.
-                if (!KeyboardWatcher.IsInstalled && newTail)
+                // Text fallback: only on freshly changed text (never on text
+                // that was already in the document), so a broken keyboard hook
+                // cannot make mk/dm stop working entirely.
+                if (newTail)
                 {
                     if (display && !typedDisplay && BoundaryOk(document, caret, displayLength)) typedDisplay = true;
                     if (inline && !typedInline && BoundaryOk(document, caret, inlineLength)) typedInline = true;
