@@ -26,7 +26,7 @@ namespace WordLatexSuiteSetup
             MaximizeBox = false;
 
             payload = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "payload");
-            dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WordLatexSuite");
+            dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WordLatexSuite");
 
             var title = new Label();
             title.Text = "Word LaTeX Suite";
@@ -52,6 +52,24 @@ namespace WordLatexSuiteSetup
             Controls.Add(install);
         }
 
+        private static bool WebView2Present()
+        {
+            string[] paths = {
+                @"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+                @"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+            };
+            foreach (string path in paths)
+            {
+                using (var key = Registry.LocalMachine.OpenSubKey(path))
+                {
+                    if (key != null) return true;
+                }
+            }
+            using (var user = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"))
+            {
+                return user != null;
+            }
+        }
         private void Write(string message)
         {
             log.AppendText(message + Environment.NewLine);
@@ -69,6 +87,11 @@ namespace WordLatexSuiteSetup
             install.Enabled = false;
             try
             {
+                if (!WebView2Present())
+                {
+                    MessageBox.Show("Microsoft Edge WebView2 Runtime was not found. Install it from https://developer.microsoft.com/microsoft-edge/webview2/ and run setup again.", "Word LaTeX Suite");
+                    return;
+                }
                 if (!Directory.Exists(payload))
                 {
                     Write("找不到 payload 目录，请完整解压压缩包。");
@@ -125,6 +148,7 @@ namespace WordLatexSuiteSetup
 
                 Write("注册 Word 加载项 ...");
                 RegisterAddin();
+                WriteArpEntry();
 
                 string node = null;
                 try
@@ -205,6 +229,31 @@ namespace WordLatexSuiteSetup
             return nodeExe;
         }
 
+        private void WriteArpEntry()
+        {
+            try
+            {
+                using (var key = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WordLatexSuite"))
+                {
+                    key.SetValue("DisplayName", "Word LaTeX Suite");
+                    key.SetValue("DisplayVersion", "0.5.0");
+                    key.SetValue("Publisher", "Doge-Popcat");
+                    key.SetValue("InstallLocation", dataDir);
+                    string uninstaller = Path.Combine(dataDir, "Uninstall.exe");
+                    key.SetValue("DisplayIcon", uninstaller);
+                    key.SetValue("UninstallString", "\"" + uninstaller + "\"");
+                    key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                    key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+                }
+                string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Uninstall.exe");
+                if (File.Exists(source) && !Path.GetFullPath(source).Equals(Path.GetFullPath(Path.Combine(dataDir, "Uninstall.exe")), StringComparison.OrdinalIgnoreCase))
+                {
+                    Directory.CreateDirectory(dataDir);
+                    File.Copy(source, Path.Combine(dataDir, "Uninstall.exe"), true);
+                }
+            }
+            catch { }
+        }
         private void RegisterAddin()
         {
             string vsto = Path.Combine(payload, @"native-vsto\WordLatexVsto\bin\Debug\WordLatexVsto.vsto");
@@ -223,7 +272,7 @@ namespace WordLatexSuiteSetup
             }
 
             const string key = @"Software\Microsoft\Office\Word\Addins\WordLatexVsto";
-            using (var k = Registry.CurrentUser.CreateSubKey(key))
+            using (var k = Registry.LocalMachine.CreateSubKey(key))
             {
                 k.SetValue("Description", "Word LaTeX Suite");
                 k.SetValue("FriendlyName", "Word LaTeX Suite");

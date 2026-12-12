@@ -103,7 +103,7 @@ namespace WordLatexSuiteUninstall
             if (removeFonts.Checked) RemoveFonts();
             if (removeCert.Checked) RemoveCertificate();
 
-            foreach (var dir in new[] { dataDir, roamingDir })
+            foreach (var dir in new[] { dataDir, roamingDir, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WordLatexVsto"), Path.Combine(Path.GetTempPath(), "WordLatexVsto") })
             {
                 try
                 {
