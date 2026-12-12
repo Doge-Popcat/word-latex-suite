@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxk0qruc";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxk0qruc";
-import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxk0qruc";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxk0qruc";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxk0tkna";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxk0tkna";
+import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxk0tkna";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxk0tkna";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
@@ -918,4 +918,24 @@ document.querySelectorAll(".wrapbar button[data-wrap]").forEach((button) => {
         scheduleRender();
         setStatus(kind + " wrapped");
     });
+});
+// "All snippets" catalog inside settings.
+function escapeCatalog(text) {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+const catalogEl = document.getElementById("snippet-catalog");
+const catalogBtn = document.getElementById("snippet-catalog-toggle");
+catalogBtn?.addEventListener("click", () => {
+    if (!catalogEl)
+        return;
+    if (!catalogEl.dataset.filled) {
+        const rows = DEFAULT_SNIPPETS.map((snippet) => {
+            const trigger = escapeCatalog(triggerToString(snippet.trigger));
+            const replacement = escapeCatalog(String(snippet.replacement ?? ""));
+            return `<div class="snippet-item"><code>${trigger}</code><span>${replacement}</span></div>`;
+        });
+        catalogEl.innerHTML = rows.join("");
+        catalogEl.dataset.filled = "1";
+    }
+    catalogEl.classList.toggle("hidden");
 });

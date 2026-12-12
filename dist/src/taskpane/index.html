@@ -755,6 +755,36 @@ code {
 .mnary.subSup .mlimits .msub { align-self: end; }
 .mnary.subSup .mlimits .msup { align-self: start; }
 
+/* snippet catalog in settings */
+.snippet-catalog {
+  max-height: 260px;
+  overflow: auto;
+  margin: 6px 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #d9dee8);
+  border-radius: 8px;
+  background: var(--panel, #fff);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.snippet-item {
+  display: flex;
+  gap: 10px;
+  padding: 2px 0;
+  border-bottom: 1px dashed var(--border, #e6eaf2);
+}
+
+.snippet-item code {
+  min-width: 90px;
+  color: var(--accent, #2f6fed);
+}
+
+.snippet-item span {
+  color: var(--muted, #666);
+  word-break: break-all;
+}
+
 </style>
   </head>
   <body>
@@ -822,6 +852,8 @@ code {
         </header>
         <div class="settings-body">
           <label class="settings-row"><input type="checkbox" id="set-triggers" checked /><span>启用 mk/dm 触发</span></label>
+            <div class="settings-row"><button id="snippet-catalog-toggle" type="button">使用说明：全部简写</button></div>
+            <div id="snippet-catalog" class="snippet-catalog hidden"></div>
             <label class="settings-row"><input type="checkbox" id="set-enabled" /><span>启用插件</span></label>
           <label class="settings-row"><span>默认触发方式</span>
             <select id="set-trigger-mode">
@@ -875,6 +907,6 @@ code {
       </div>
     </div>
 
-    <script type="module" src="main.js?v=mxk0qryy"></script>
+    <script type="module" src="main.js?v=mxk0tksc"></script>
   </body>
 </html>

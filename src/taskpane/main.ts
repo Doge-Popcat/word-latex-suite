@@ -973,3 +973,24 @@ document.querySelectorAll<HTMLButtonElement>(".wrapbar button[data-wrap]").forEa
     setStatus(kind + " wrapped");
   });
 });
+
+// "All snippets" catalog inside settings.
+function escapeCatalog(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+const catalogEl = document.getElementById("snippet-catalog");
+const catalogBtn = document.getElementById("snippet-catalog-toggle");
+catalogBtn?.addEventListener("click", () => {
+  if (!catalogEl) return;
+  if (!catalogEl.dataset.filled) {
+    const rows = DEFAULT_SNIPPETS.map((snippet) => {
+      const trigger = escapeCatalog(triggerToString(snippet.trigger));
+      const replacement = escapeCatalog(String(snippet.replacement ?? ""));
+      return `<div class="snippet-item"><code>${trigger}</code><span>${replacement}</span></div>`;
+    });
+    catalogEl.innerHTML = rows.join("");
+    catalogEl.dataset.filled = "1";
+  }
+  catalogEl.classList.toggle("hidden");
+});

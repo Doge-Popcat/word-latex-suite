@@ -72,6 +72,24 @@ namespace WordLatexVsto
 
         #endregion
 
+        public stdole.IPictureDisp GetImage(Office.IRibbonControl control)
+        {
+            try
+            {
+                using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("WordLatexVsto.icon32.png"))
+                {
+                    if (stream == null) return null;
+                    using (var image = System.Drawing.Image.FromStream(stream))
+                    {
+                        return PictureConverter.ImageToPictureDisp(image);
+                    }
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
         #region 帮助器
 
         private static string GetResourceText(string resourceName)
@@ -96,4 +114,13 @@ namespace WordLatexVsto
 
         #endregion
     }
-}
+
+    internal sealed class PictureConverter : System.Windows.Forms.AxHost
+    {
+        private PictureConverter() : base("") { }
+
+        public static stdole.IPictureDisp ImageToPictureDisp(System.Drawing.Image image)
+        {
+            return (stdole.IPictureDisp)GetIPictureDispFromPicture(image);
+        }
+    }}
