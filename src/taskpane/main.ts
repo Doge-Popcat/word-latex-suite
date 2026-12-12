@@ -85,7 +85,7 @@ const input = document.getElementById("input") as HTMLTextAreaElement;
 const preview = document.getElementById("preview") as HTMLElement;
 const statusEl = document.getElementById("status") as HTMLElement;
 const insertBtn = document.getElementById("insert") as HTMLButtonElement;
-const convertBtn = document.getElementById("convert") as HTMLButtonElement;
+const convertBtn = document.getElementById("convert") as HTMLButtonElement | null;
 const modeInline = document.getElementById("mode-inline") as HTMLButtonElement;
 const modeDisplay = document.getElementById("mode-display") as HTMLButtonElement;
 const instantEl = document.getElementById("instant") as HTMLInputElement;
@@ -559,7 +559,7 @@ instantEl.addEventListener("change", () => {
   localStorage.setItem("ls-instant", instant ? "1" : "0");
 });
 insertBtn.addEventListener("click", () => void insertEquation(mode));
-convertBtn.addEventListener("click", () => void convertSelection());
+convertBtn?.addEventListener("click", () => void convertSelection());
 
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message;

@@ -737,6 +737,24 @@ code {
   margin: -0.08em 0;
 }
 
+/* integral/sum limits: center on the operator */
+.mnary.subSup {
+  align-items: center;
+}
+
+.mnary.subSup .mlimits {
+  display: inline-grid;
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  font-size: 0.6em;
+  line-height: 1;
+  margin: 0 0.08em 0 0;
+}
+
+.mnary.subSup .mlimits .msub { align-self: end; }
+.mnary.subSup .mlimits .msup { align-self: start; }
+
 </style>
   </head>
   <body>
@@ -760,7 +778,6 @@ code {
 
       <section class="actions">
         <button id="insert" class="primary" type="button">Insert equation <kbd>Enter</kbd></button>
-        <button id="convert" type="button" title="Replace the selected LaTeX text with a Word equation">Convert selection</button>
       </section>
 
       <label class="instant"><input type="checkbox" id="instant" checked /> Expand instantly (no space / Tab)</label>
@@ -852,6 +869,6 @@ code {
       </div>
     </div>
 
-    <script type="module" src="main.js?v=mxk0jc24"></script>
+    <script type="module" src="main.js?v=mxk0ofqw"></script>
   </body>
 </html>

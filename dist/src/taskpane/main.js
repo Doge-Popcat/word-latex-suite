@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxk0jbx5";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxk0jbx5";
-import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxk0jbx5";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxk0jbx5";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxk0ofna";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxk0ofna";
+import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxk0ofna";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxk0ofna";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
@@ -524,7 +524,7 @@ instantEl.addEventListener("change", () => {
     localStorage.setItem("ls-instant", instant ? "1" : "0");
 });
 insertBtn.addEventListener("click", () => void insertEquation(mode));
-convertBtn.addEventListener("click", () => void convertSelection());
+convertBtn?.addEventListener("click", () => void convertSelection());
 function errorText(error) {
     if (error instanceof Error)
         return error.message;

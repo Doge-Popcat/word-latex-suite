@@ -737,6 +737,24 @@ code {
   margin: -0.08em 0;
 }
 
+/* integral/sum limits: center on the operator */
+.mnary.subSup {
+  align-items: center;
+}
+
+.mnary.subSup .mlimits {
+  display: inline-grid;
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  font-size: 0.6em;
+  line-height: 1;
+  margin: 0 0.08em 0 0;
+}
+
+.mnary.subSup .mlimits .msub { align-self: end; }
+.mnary.subSup .mlimits .msup { align-self: start; }
+
 </style>
   </head>
   <body>
@@ -760,7 +778,6 @@ code {
 
       <section class="actions">
         <button id="insert" class="primary" type="button">插入公式 <kbd>Enter</kbd></button>
-        <button id="convert" type="button" title="把文档中选中的 LaTeX 文本替换为 Word 公式">转换选中文本</button>
       </section>
 
       <label class="instant"><input type="checkbox" id="instant" checked /> 即时展开（不打空格 / Tab）</label>
@@ -858,6 +875,6 @@ code {
       </div>
     </div>
 
-    <script type="module" src="main.js?v=mxk0jc24"></script>
+    <script type="module" src="main.js?v=mxk0ofqw"></script>
   </body>
 </html>
