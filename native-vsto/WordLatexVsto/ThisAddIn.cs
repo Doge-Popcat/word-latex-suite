@@ -428,7 +428,13 @@ namespace WordLatexVsto
                 suppress = true;
                 try
                 {
-                    if (!manualPane) pane.Visible = false;
+                    if (!manualPane)
+                    {
+                        pane.Visible = false;
+                        // Detach the WebView2 control as well; otherwise it
+                        // keeps keyboard focus after the pane is hidden.
+                        host.Visible = false;
+                    }
                     InsertFormula(docx, linear, display, position);
                     lastInsertUtc = DateTime.UtcNow;
                     if (manualPane)
@@ -646,7 +652,7 @@ namespace WordLatexVsto
                     "html?host=webview2&lang=" + language + "&v=" + DateTime.Now.Ticks);
                 pane.VisibleChanged += delegate
                 {
-                    if (pane.Visible) { host.UpdateBounds(); }
+                    if (pane.Visible) { host.Visible = true; host.UpdateBounds(); }
                     else { paneOpen = false; pendingValid = false; }
                 };
             }
