@@ -61,12 +61,12 @@ namespace WordLatexSuiteSetupEn
             {
                 using (var key = Registry.LocalMachine.OpenSubKey(path))
                 {
-                    if (key != null) return true;
+                    if (key != null && key.GetValue("pv") != null) return true;
                 }
             }
             using (var user = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"))
             {
-                return user != null;
+                return user != null && user.GetValue("pv") != null;
             }
         }
         private void Write(string message)
@@ -169,7 +169,7 @@ namespace WordLatexSuiteSetupEn
                 try
                 {
                     Write("Checking Node.js (optional, pane no longer needs it) ...");
-                    node = FindOrInstallNode();
+                    node = null; // Node/server no longer needed
                 }
                 catch (Exception ex)
                 {

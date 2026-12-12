@@ -62,12 +62,12 @@ namespace WordLatexSuiteSetup
             {
                 using (var key = Registry.LocalMachine.OpenSubKey(path))
                 {
-                    if (key != null) return true;
+                    if (key != null && key.GetValue("pv") != null) return true;
                 }
             }
             using (var user = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"))
             {
-                return user != null;
+                return user != null && user.GetValue("pv") != null;
             }
         }
         private void Write(string message)
@@ -162,7 +162,7 @@ namespace WordLatexSuiteSetup
                 try
                 {
                     Write("检查 Node.js（可选，面板已不需要）...");
-                    node = FindOrInstallNode();
+                    node = null; // Node/server no longer needed
                 }
                 catch (Exception ex)
                 {
