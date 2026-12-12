@@ -465,7 +465,7 @@ input.addEventListener("keydown", (event) => {
     !event.ctrlKey &&
     !event.altKey &&
     !event.metaKey &&
-    /^[uobcks]$/i.test(key) &&
+    /^[uobs]$/i.test(key) &&
     (input.selectionStart ?? 0) !== (input.selectionEnd ?? 0)
   ) {
     const button = document.querySelector(
@@ -872,6 +872,18 @@ if (hostBridge) {
     const data = event && event.data ? event.data : null;
     if (!data) return;
     if (data.type === "settings") { openSettings(); return; }
+    if (data.type === "edit") {
+      const text = String(data.text ?? "");
+      input.value = text;
+      lastValue = text;
+      tabstops = [];
+      tabIndex = -1;
+      setMode(data.display ? "display" : "inline");
+      scheduleRender();
+      setStatus("已载入 Word 公式（结构会被拍平，可重写后插入）");
+      input.focus();
+      return;
+    }
     if (data.type !== "open") return;
     setMode(data.mode === "display" ? "display" : "inline");
     if (data.chemFont) {

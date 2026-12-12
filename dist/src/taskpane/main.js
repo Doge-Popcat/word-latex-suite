@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxj54eoq";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxj54eoq";
-import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxj54eoq";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxj54eoq";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxjwqp4z";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxjwqp4z";
+import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxjwqp4z";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxjwqp4z";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
@@ -432,7 +432,7 @@ input.addEventListener("keydown", (event) => {
     if (!event.ctrlKey &&
         !event.altKey &&
         !event.metaKey &&
-        /^[uobcks]$/i.test(key) &&
+        /^[uobs]$/i.test(key) &&
         (input.selectionStart ?? 0) !== (input.selectionEnd ?? 0)) {
         const button = document.querySelector(`.wrapbar button[data-wrap="${key.toUpperCase()}"]`);
         if (button) {
@@ -815,6 +815,18 @@ if (hostBridge) {
             return;
         if (data.type === "settings") {
             openSettings();
+            return;
+        }
+        if (data.type === "edit") {
+            const text = String(data.text ?? "");
+            input.value = text;
+            lastValue = text;
+            tabstops = [];
+            tabIndex = -1;
+            setMode(data.display ? "display" : "inline");
+            scheduleRender();
+            setStatus("已载入 Word 公式（结构会被拍平，可重写后插入）");
+            input.focus();
             return;
         }
         if (data.type !== "open")

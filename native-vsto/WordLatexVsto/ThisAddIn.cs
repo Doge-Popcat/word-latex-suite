@@ -24,6 +24,9 @@ namespace WordLatexVsto
         private bool pendingDisplay;
         private bool manualPane;
         private bool pendingSettings;
+        private bool editingExisting;
+        private int editStart;
+        private int editEnd;
         private bool pendingValid;
         private Word.Document pendingDocument;
 
@@ -104,6 +107,7 @@ namespace WordLatexVsto
                     catch { }
                     pendingValid = false;
                 };
+                Application.WindowSelectionChange += OnSelectionChange;
                 timer = new Timer { Interval = 150 };
                 timer.Tick += delegate { Poll(); };
                 timer.Start();
@@ -331,6 +335,20 @@ namespace WordLatexVsto
                     if (active != null && pendingDocument != active) pendingDocument = active;
                 }
                 catch { }
+                if (editingExisting)
+                {
+                    try
+                    {
+                        Word.Document targetDoc = pendingDocument ?? Application.ActiveDocument;
+                        targetDoc.Range(editStart, editEnd).Delete();
+                    }
+                    catch (Exception ex)
+                    {
+                        Log("edit delete: " + ex.Message);
+                    }
+                    position = editStart;
+                    editingExisting = false;
+                }
                 pendingValid = false;
 
                 paneOpen = false;
@@ -597,6 +615,40 @@ namespace WordLatexVsto
         protected override Microsoft.Office.Core.IRibbonExtensibility CreateRibbonExtensibilityObject()
         {
             return new Ribbon1();
+        }
+
+        private void OnSelectionChange(Word.Selection selection)
+        {
+            try
+            {
+                if (suppress || !paneReady) return;
+                if (selection == null || selection.OMaths.Count == 0) return;
+                Word.OMath math = selection.OMaths[1];
+                editStart = math.Range.Start;
+                editEnd = math.Range.End;
+                editingExisting = true;
+                pendingDocument = selection.Document;
+                pendingPosition = editStart;
+                pendingValid = true;
+                pendingDisplay = math.Type == Word.WdOMathType.wdOMathDisplay;
+                string text = math.Range.Text.Replace("\r", " ").Replace("\n", " ");
+                string json = "{\"type\":\"edit\",\"text\":\"" + EscapeJson(text) +
+                    "\",\"display\":" + (pendingDisplay ? "true" : "false") + "}";
+                EnsurePane();
+                if (pane != null) pane.Visible = true;
+                host.Post(json);
+                host.FocusContent();
+            }
+            catch (Exception ex)
+            {
+                Log("selection: " + ex.Message);
+            }
+        }
+
+        private static string EscapeJson(string value)
+        {
+            if (value == null) return "";
+            return value.Replace("\\", "\\\\").Replace("\"", "\\\"");
         }
 
         public void ShowSettings()
