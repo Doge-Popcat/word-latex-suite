@@ -548,9 +548,11 @@ namespace WordLatexVsto
                     {
                         math.Range.Font.Name = chemistryFont;
                     }
-                    // Keep the caret right after the inline equation, not at
-                    // the paragraph mark (which is the next paragraph).
-                    Application.Selection.SetRange(math.Range.End, math.Range.End);
+                    // Put the caret after the trailing space, outside the Word
+                    // equation editing box; End itself is still inside it.
+                    int after = math.Range.End + 1;
+                    if (after > document.Content.End) after = math.Range.End;
+                    Application.Selection.SetRange(after, after);
                 }
                 else if (!string.IsNullOrEmpty(docxBase64))
                 {
