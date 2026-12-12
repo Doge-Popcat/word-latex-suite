@@ -13,7 +13,6 @@ namespace WordLatexVsto
     public partial class ThisAddIn
     {
         private Timer timer;
-        private Timer focusTimer;
         private WebViewHost host;
         private Microsoft.Office.Tools.CustomTaskPane pane;
 
@@ -46,8 +45,6 @@ namespace WordLatexVsto
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern IntPtr SetFocus(IntPtr hWnd);
 
-        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-        private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr childAfter, string className, string windowTitle);
 
         internal static void LogRibbon(string message) { Log(message); }
 
@@ -118,8 +115,6 @@ namespace WordLatexVsto
                 timer = new Timer { Interval = 150 };
                 timer.Tick += delegate { Poll(); };
                 timer.Start();
-                focusTimer = new Timer { Interval = 180 };
-                focusTimer.Tick += delegate { focusTimer.Stop(); FocusDocument(); };
                 KeyboardWatcher.Start();
                 Log("startup ok");
             }
@@ -428,13 +423,7 @@ namespace WordLatexVsto
                 suppress = true;
                 try
                 {
-                    if (!manualPane)
-                    {
-                        pane.Visible = false;
-                        // Detach the WebView2 control as well; otherwise it
-                        // keeps keyboard focus after the pane is hidden.
-                        host.Visible = false;
-                    }
+                    if (!manualPane) pane.Visible = false;
                     InsertFormula(docx, linear, display, position);
                     lastInsertUtc = DateTime.UtcNow;
                     if (manualPane)
@@ -453,19 +442,6 @@ namespace WordLatexVsto
                 {
                     suppress = false;
                     pendingDocument = null;
-                    if (!manualPane)
-                    {
-                        // Hand the keyboard back to the document instead of
-                        // leaving focus inside the hidden WebView2 pane.
-                        FocusDocument();
-                        if (focusTimer != null)
-                        {
-                            // WebView2 can re-grab focus while the pane hides;
-                            // repeat after the message loop settles.
-                            focusTimer.Stop();
-                            focusTimer.Start();
-                        }
-                    }
                 }
             }
             catch (Exception ex)
@@ -607,8 +583,6 @@ namespace WordLatexVsto
                     IntPtr hwnd = (IntPtr)Application.ActiveWindow.Hwnd;
                     SetForegroundWindow(hwnd);
                     SetFocus(hwnd);
-                    IntPtr editHwnd = FindWindowEx(hwnd, IntPtr.Zero, "_WwG", null);
-                    if (editHwnd != IntPtr.Zero) SetFocus(editHwnd);
                     Application.Selection.SetRange(Application.Selection.Start, Application.Selection.End);
                 }
                 catch { }
@@ -654,7 +628,7 @@ namespace WordLatexVsto
                     "html?host=webview2&lang=" + language + "&v=" + DateTime.Now.Ticks);
                 pane.VisibleChanged += delegate
                 {
-                    if (pane.Visible) { host.Visible = true; host.UpdateBounds(); }
+                    if (pane.Visible) { host.UpdateBounds(); }
                     else { paneOpen = false; pendingValid = false; }
                 };
             }
@@ -764,20 +738,6 @@ namespace WordLatexVsto
         {
             if (value == null) return "";
             return value.Replace("\\", "\\\\").Replace("\"", "\\\"");
-        }
-
-        private void FocusDocument()
-        {
-            try
-            {
-                if (Application.ActiveWindow == null) return;
-                IntPtr hwnd = (IntPtr)Application.ActiveWindow.Hwnd;
-                SetForegroundWindow(hwnd);
-                Application.ActiveWindow.SetFocus();
-                IntPtr editHwnd = FindWindowEx(hwnd, IntPtr.Zero, "_WwG", null);
-                if (editHwnd != IntPtr.Zero) SetFocus(editHwnd);
-            }
-            catch { }
         }
 
         public void ShowSettings()
