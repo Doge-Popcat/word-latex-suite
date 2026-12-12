@@ -25,7 +25,7 @@ namespace WordLatexSuiteUninstall
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
 
-            dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WordLatexSuite");
+            dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WordLatexSuite");
             roamingDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WordLatexVsto");
 
             var title = new Label();
@@ -67,6 +67,25 @@ namespace WordLatexSuiteUninstall
             log.AppendText(message + Environment.NewLine);
         }
 
+        private static void DeleteKeyView(RegistryHive hive, RegistryView view, string path, string label, Action<string> write)
+        {
+            try
+            {
+                using (var root = RegistryKey.OpenBaseKey(hive, view))
+                {
+                    using (var key = root.OpenSubKey(path, true))
+                    {
+                        if (key == null) { write("  [skip] " + label); return; }
+                    }
+                    root.DeleteSubKeyTree(path, false);
+                    write("  [removed] " + label);
+                }
+            }
+            catch (Exception ex)
+            {
+                write("  [fail] " + label + ": " + ex.Message);
+            }
+        }
         private static void DeleteKey(RegistryKey root, string path, string label, Action<string> write)
         {
             try
@@ -89,8 +108,11 @@ namespace WordLatexSuiteUninstall
             run.Enabled = false;
             Write("开始卸载 ...");
 
-            DeleteKey(Registry.CurrentUser, @"Software\Microsoft\Office\Word\Addins\WordLatexVsto",
-                @"HKCU\Software\Microsoft\Office\Word\Addins\WordLatexVsto", Write);
+            DeleteKeyView(RegistryHive.LocalMachine, RegistryView.Registry64, @"Software\Microsoft\Office\Word\Addins\WordLatexVsto", "HKLM64 add-in", Write);
+            DeleteKeyView(RegistryHive.LocalMachine, RegistryView.Registry32, @"Software\Microsoft\Office\Word\Addins\WordLatexVsto", "HKLM32 add-in", Write);
+            DeleteKeyView(RegistryHive.CurrentUser, RegistryView.Default, @"Software\Microsoft\Office\Word\Addins\WordLatexVsto", "HKCU add-in", Write);
+            DeleteKeyView(RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WordLatexSuite", "ARP (64)", Write);
+            DeleteKeyView(RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WordLatexSuite", "ARP (32)", Write);
 
             try
             {

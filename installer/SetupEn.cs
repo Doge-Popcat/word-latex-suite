@@ -134,6 +134,11 @@ namespace WordLatexSuiteSetupEn
                 // redistributable is bundled so this works offline.
                 bool hasVsto64 = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R") != null
                     || Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4") != null;
+                if (IsOffice32Bit())
+                {
+                    string redist32 = Path.Combine(payload, @"assets\vsto\vstor_redist.exe");
+                    if (File.Exists(redist32)) RunLong(redist32, "/quiet /norestart");
+                }
                 if (!hasVsto64 && Environment.Is64BitOperatingSystem && !IsOffice32Bit())
                 {
                     string msi = Path.Combine(payload, @"assets\vsto\x64\vstor40_x64.MSI");
@@ -273,6 +278,13 @@ namespace WordLatexSuiteSetupEn
         {
             string vsto = Path.Combine(payload, @"native-vsto\WordLatexVsto\bin\Debug\WordLatexVsto.vsto");
             if (!File.Exists(vsto)) throw new FileNotFoundException("missing VSTO manifest", vsto);
+            try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Office\Word\Addins\WordLatexVsto", false); } catch { }
+            try
+            {
+                string oldDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WordLatexSuite");
+                if (Directory.Exists(oldDir)) Directory.Delete(oldDir, true);
+            }
+            catch { }
             const string key = @"Software\Microsoft\Office\Word\Addins\WordLatexVsto";
             using (var k = Registry.LocalMachine.CreateSubKey(key))
             {
