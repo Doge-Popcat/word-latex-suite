@@ -28,6 +28,7 @@ namespace WordLatexVsto
         private int editStart;
         private int editEnd;
         private Word.Range editRange;
+        private DateTime lastInsertUtc = DateTime.MinValue;
         private bool pendingValid;
         private Word.Document pendingDocument;
 
@@ -218,6 +219,17 @@ namespace WordLatexVsto
                 if (!display && !inline) return;
 
                 int length = display ? displayLength : inlineLength;
+                int triggerStart = caret - length;
+                if (triggerStart > 0)
+                {
+                    string previous = document.Range(triggerStart - 1, triggerStart).Text;
+                    if (previous.Length > 0 &&
+                        (char.IsLetterOrDigit(previous[0]) || previous[0] == '_'))
+                    {
+                        // "admin"/"addm" contain dm but are not triggers.
+                        return;
+                    }
+                }
                 BeginFormula(document, caret, display, length);
             }
             catch (Exception ex)
@@ -396,6 +408,7 @@ namespace WordLatexVsto
                 {
                     if (!manualPane) pane.Visible = false;
                     InsertFormula(docx, linear, display, position);
+                    lastInsertUtc = DateTime.UtcNow;
                     if (manualPane)
                     {
                         // Keep the manual pane open for repeated insertions.
@@ -662,6 +675,8 @@ namespace WordLatexVsto
             try
             {
                 if (suppress || !paneReady) return;
+                if (pane == null || !pane.Visible) return;
+                if ((DateTime.UtcNow - lastInsertUtc).TotalMilliseconds < 1200) return;
                 if (selection == null) return;
                 if (selection.OMaths.Count == 0)
                 {
