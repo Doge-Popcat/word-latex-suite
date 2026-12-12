@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
@@ -10,6 +10,20 @@ namespace WordLatexVsto
     public sealed class WebViewHost : UserControl
     {
         private CoreWebView2Controller controller;
+
+        protected override void Dispose(bool disposing)
+        {
+            try
+            {
+                if (controller != null)
+                {
+                    controller.Close();
+                    controller = null;
+                }
+            }
+            catch { }
+            base.Dispose(disposing);
+        }
 
         public event Action<string> Message;
 

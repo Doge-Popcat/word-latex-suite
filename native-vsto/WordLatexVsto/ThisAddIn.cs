@@ -27,6 +27,7 @@ namespace WordLatexVsto
         private bool editingExisting;
         private int editStart;
         private int editEnd;
+        private Word.Range editRange;
         private bool pendingValid;
         private Word.Document pendingDocument;
 
@@ -355,17 +356,37 @@ namespace WordLatexVsto
                 catch { }
                 if (editingExisting)
                 {
+                    bool stillThere = false;
                     try
                     {
                         Word.Document targetDoc = pendingDocument ?? Application.ActiveDocument;
-                        targetDoc.Range(editStart, editEnd).Delete();
+                        if (targetDoc != null && editRange != null)
+                        {
+                            foreach (Word.OMath candidate in targetDoc.OMaths)
+                            {
+                                if (candidate.Range.Start == editRange.Start &&
+                                    candidate.Range.End == editRange.End)
+                                {
+                                    stillThere = true;
+                                    break;
+                                }
+                            }
+                        }
                     }
-                    catch (Exception ex)
+                    catch { }
+                    if (stillThere)
                     {
-                        Log("edit delete: " + ex.Message);
+                        try { editRange.Delete(); } catch (Exception ex) { Log("edit delete: " + ex.Message); }
+                        position = editStart;
                     }
-                    position = editStart;
+                    else
+                    {
+                        // The equation moved/was edited: never delete a stale
+                        // range; fall back to the current caret.
+                        try { position = Application.Selection.Start; } catch { }
+                    }
                     editingExisting = false;
+                    editRange = null;
                 }
                 pendingValid = false;
 
@@ -473,8 +494,9 @@ namespace WordLatexVsto
                     {
                         math.Range.Font.Name = chemistryFont;
                     }
-                    Word.Range inlineParagraph = math.Range.Paragraphs[1].Range;
-                    Application.Selection.SetRange(inlineParagraph.End, inlineParagraph.End);
+                    // Keep the caret right after the inline equation, not at
+                    // the paragraph mark (which is the next paragraph).
+                    Application.Selection.SetRange(math.Range.End, math.Range.End);
                 }
                 else if (!string.IsNullOrEmpty(docxBase64))
                 {
@@ -640,7 +662,14 @@ namespace WordLatexVsto
             try
             {
                 if (suppress || !paneReady) return;
-                if (selection == null || selection.OMaths.Count == 0) return;
+                if (selection == null) return;
+                if (selection.OMaths.Count == 0)
+                {
+                    // Moved out of the equation: never reuse the old range.
+                    editingExisting = false;
+                    editRange = null;
+                    return;
+                }
                 // Only a click (collapsed caret) inside the equation opens the
                 // editor; dragging a selection must stay in Word so Backspace
                 // can delete it.
@@ -648,6 +677,7 @@ namespace WordLatexVsto
                 Word.OMath math = selection.OMaths[1];
                 editStart = math.Range.Start;
                 editEnd = math.Range.End;
+                editRange = math.Range.Duplicate;
                 editingExisting = true;
                 pendingDocument = selection.Document;
                 pendingPosition = editStart;

@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxjxuwwk";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxjxuwwk";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxjybl1m";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxjybl1m";
 function isEmptyNode(node) {
     if (node.type === "run")
         return node.text === "";
@@ -804,7 +804,7 @@ function emit(node) {
             const under = node.type === "under";
             const chr = under ? "⏟" : "⏞";
             const pos = under ? "bot" : "top";
-            const vert = under ? "top" : "bottom";
+            const vert = under ? "top" : "bot";
             const inner = toOmml(node.body);
             const grouped = node.brace === false
                 ? inner

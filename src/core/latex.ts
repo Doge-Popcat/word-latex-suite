@@ -800,7 +800,7 @@ function emit(node: MathNode): string {
       const under = node.type === "under";
       const chr = under ? "⏟" : "⏞";
       const pos = under ? "bot" : "top";
-      const vert = under ? "top" : "bottom";
+      const vert = under ? "top" : "bot";
       const inner = toOmml(node.body);
       const grouped =
         node.brace === false
