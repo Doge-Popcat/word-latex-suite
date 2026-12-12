@@ -254,6 +254,12 @@ namespace WordLatexSuiteSetup
         {
             try
             {
+                string sourceUninstaller = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Uninstall.exe");
+                if (File.Exists(sourceUninstaller))
+                {
+                    Directory.CreateDirectory(dataDir);
+                    File.Copy(sourceUninstaller, Path.Combine(dataDir, "Uninstall.exe"), true);
+                }
                 using (var key = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WordLatexSuite"))
                 {
                     key.SetValue("DisplayName", "Word LaTeX Suite");
