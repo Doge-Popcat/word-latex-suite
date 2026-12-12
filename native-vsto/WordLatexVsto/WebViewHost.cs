@@ -89,7 +89,7 @@ namespace WordLatexVsto
             catch (Exception ex)
             {
                 Log("init failed: " + ex);
-                MessageBox.Show("WebView2 鍒濆鍖栧け璐? " + ex.Message, "Word LaTeX");
+                MessageBox.Show("WebView2 initialization failed. Install Microsoft Edge WebView2 Runtime. " + ex.Message, "Word LaTeX");
             }
         }
 

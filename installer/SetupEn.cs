@@ -70,8 +70,10 @@ namespace WordLatexSuiteSetupEn
                 return user != null && user.GetValue("pv") != null;
             }
         }
-        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+[DllImport("user32.dll", CharSet = CharSet.Auto)]
         private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
+[DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
+        private static extern int AddFontResource(string path);
 
         private void Write(string message)
         {
@@ -267,6 +269,11 @@ namespace WordLatexSuiteSetupEn
                 {
                     if (key != null && Convert.ToString(key.GetValue("Platform")) == "x86") return true;
                 }
+                using (var root = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Office\16.0\Word\InstallRoot"))
+                {
+                    string installPath = root == null ? "" : Convert.ToString(root.GetValue("Path"));
+                    if (!string.IsNullOrEmpty(installPath) && installPath.IndexOf("Program Files (x86)", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                }
                 string x86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
                 return File.Exists(Path.Combine(x86, @"Microsoft Office\root\Office16\WINWORD.EXE"));
             }
@@ -298,6 +305,7 @@ namespace WordLatexSuiteSetupEn
                 {
                     key.SetValue("DisplayName", "Word LaTeX Suite");
                     key.SetValue("DisplayVersion", "0.6.7");
+                    key.SetValue("EstimatedSize", 80000, RegistryValueKind.DWord);
                     key.SetValue("Publisher", "Doge-Popcat");
                     key.SetValue("InstallLocation", dataDir);
                     string uninstaller = Path.Combine(dataDir, "Uninstall.exe");
