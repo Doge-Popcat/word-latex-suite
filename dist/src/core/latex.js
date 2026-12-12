@@ -1,5 +1,5 @@
-import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxk0ofna";
-import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxk0ofna";
+import { ACCENTS, DELIMS, FUNCTIONS, NARY, SYMBOLS, escapeXml } from "./symbols.js?v=mxk0qruc";
+import { FLAT_OPC_TEMPLATE } from "./word-flatopc-template.js?v=mxk0qruc";
 function isEmptyNode(node) {
     if (node.type === "run")
         return node.text === "";
@@ -1088,7 +1088,7 @@ function htmlNode(node) {
             if (node.limLoc === "undOvr") {
                 return `<span class="mnary undOvr"><span class="mstack">${sup}${op}${sub}</span><span class="mbody">${toHtml(node.body)}</span></span>`;
             }
-            return `<span class="mnary subSup">${op}<span class="mlimits">${sub}${sup}</span><span class="mbody">${toHtml(node.body)}</span></span>`;
+            return `<span class="mnary subSup">${op}<span class="mlimits">${sup}${sub}</span><span class="mbody">${toHtml(node.body)}</span></span>`;
         }
         case "delim":
             return `<span class="mdelim"><span class="mopen">${htmlText(node.begin)}</span>${toHtml(node.body)}<span class="mclose">${htmlText(node.end)}</span></span>`;
