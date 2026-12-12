@@ -74,22 +74,31 @@ namespace WordLatexVsto
             return "";
         }
 
-        private static string Property(XmlElement parent, string name, string attribute)
+        private static string Property(XmlElement parent, string container, string property)
         {
-            if (parent == null) return "";
+            XmlElement box = FindChild(parent, container);
+            if (box == null) return "";
+            XmlElement value = FindChild(box, property);
+            if (value == null) return "";
+            foreach (XmlAttribute attr in value.Attributes)
+            {
+                if (attr.LocalName == "val") return attr.Value;
+            }
+            return "";
+        }
+
+        private static XmlElement FindChild(XmlElement parent, string name)
+        {
+            if (parent == null) return null;
             foreach (XmlNode node in parent.ChildNodes)
             {
                 var element = node as XmlElement;
-                if (element == null || element.NamespaceURI != M) continue;
-                if (element.LocalName == name)
+                if (element != null && element.LocalName == name && element.NamespaceURI == M)
                 {
-                    foreach (XmlAttribute attr in element.Attributes)
-                    {
-                        if (attr.LocalName == attribute) return attr.Value;
-                    }
+                    return element;
                 }
             }
-            return "";
+            return null;
         }
 
         private static string ConvertElement(XmlElement element)
