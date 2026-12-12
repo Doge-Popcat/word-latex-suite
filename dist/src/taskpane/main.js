@@ -1,7 +1,7 @@
-import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxjykdac";
-import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxjykdac";
-import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxjykdac";
-import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxjykdac";
+import { DEFAULT_SNIPPETS } from "../core/default-snippets.js?v=mxk0jbx5";
+import { expandAtCaret, nextTabstop, sortSnippets } from "../core/snippet.js?v=mxk0jbx5";
+import { loadMhchem, parseLatex, setChemistryFont, setMathFont, toHtml, toUnicodeMath, toWordFragment, } from "../core/latex.js?v=mxk0jbx5";
+import { bytesToBase64, equationDocx } from "../core/docx.js?v=mxk0jbx5";
 setChemistryFont(localStorage.getItem("ls-chemistry-font") || "Cambria Math");
 setMathFont(localStorage.getItem("ls-math-font") || "Cambria Math");
 void loadMhchem();
@@ -63,6 +63,7 @@ function persistSnippets(list) {
 }
 let snippets = sortSnippets(loadSnippets());
 let enabled = localStorage.getItem("ls-enabled") !== "0";
+let triggersEnabled = localStorage.getItem("ls-triggers-enabled") !== "0";
 let triggerMode = localStorage.getItem("ls-trigger-mode") || "instant";
 const BUILD = "b32";
 const input = document.getElementById("input");
@@ -700,6 +701,7 @@ async function convertSelection() {
 // ---------------------------------------------------------------- settings
 const settingsEl = document.getElementById("settings");
 const setEnabledEl = document.getElementById("set-enabled");
+const setTriggersEl = document.getElementById("set-triggers");
 const setModeEl = document.getElementById("set-trigger-mode");
 const setChemEl = document.getElementById("set-chem-font");
 const setMathFontEl = document.getElementById("set-math-font");
@@ -715,7 +717,7 @@ function readMarkdownSettings() {
 function sendSettings() {
     if (!hostBridge)
         return;
-    hostBridge.postMessage({ type: "settings", mathFont: localStorage.getItem("ls-math-font") || "Cambria Math", markdown: JSON.parse(localStorage.getItem("ls-markdown") || "{}") });
+    hostBridge.postMessage({ type: "settings", mathFont: localStorage.getItem("ls-math-font") || "Cambria Math", markdown: JSON.parse(localStorage.getItem("ls-markdown") || "{}"), triggersEnabled });
 }
 const snippetListEl = document.getElementById("snippet-list");
 let settingsWorking = [];
@@ -769,6 +771,7 @@ function collectSnippetList() {
 }
 function openSettings() {
     setEnabledEl.checked = enabled;
+    setTriggersEl.checked = triggersEnabled;
     setModeEl.value = triggerMode;
     setChemEl.value = localStorage.getItem("ls-chemistry-font") || "Cambria Math";
     setMathFontEl.value = localStorage.getItem("ls-math-font") || "Cambria Math";
@@ -804,9 +807,11 @@ document.getElementById("snippet-reset")?.addEventListener("click", () => {
 });
 document.getElementById("settings-save")?.addEventListener("click", () => {
     enabled = setEnabledEl.checked;
+    triggersEnabled = setTriggersEl.checked;
     triggerMode = setModeEl.value;
     const font = setChemEl.value.trim() || "Cambria Math";
     localStorage.setItem("ls-enabled", enabled ? "1" : "0");
+    localStorage.setItem("ls-triggers-enabled", triggersEnabled ? "1" : "0");
     localStorage.setItem("ls-trigger-mode", triggerMode);
     localStorage.setItem("ls-chemistry-font", font);
     setChemistryFont(font);

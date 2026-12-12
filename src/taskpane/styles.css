@@ -718,3 +718,13 @@ code {
   border-radius: 0.4em 0.4em 0 0;
   margin: 0 0.1em 0.05em;
 }
+
+/* tighter integral/sum limits */
+.mnary .mlimits {
+  margin: -0.1em 0.12em -0.1em 0;
+}
+
+.mnary .mstack .msup,
+.mnary .mstack .msub {
+  margin: -0.08em 0;
+}

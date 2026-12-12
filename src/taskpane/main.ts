@@ -75,6 +75,7 @@ function persistSnippets(list: SnippetLike[]): void {
 
 let snippets = sortSnippets(loadSnippets());
 let enabled = localStorage.getItem("ls-enabled") !== "0";
+let triggersEnabled = localStorage.getItem("ls-triggers-enabled") !== "0";
 let triggerMode: "instant" | "space" | "tab" =
   (localStorage.getItem("ls-trigger-mode") as "instant" | "space" | "tab") || "instant";
 
@@ -748,6 +749,7 @@ async function convertSelection(): Promise<void> {
 
 const settingsEl = document.getElementById("settings") as HTMLElement;
 const setEnabledEl = document.getElementById("set-enabled") as HTMLInputElement;
+  const setTriggersEl = document.getElementById("set-triggers") as HTMLInputElement;
 const setModeEl = document.getElementById("set-trigger-mode") as HTMLSelectElement;
 const setChemEl = document.getElementById("set-chem-font") as HTMLInputElement;
 const setMathFontEl = document.getElementById("set-math-font") as HTMLSelectElement;
@@ -762,7 +764,7 @@ function readMarkdownSettings(): Record<string, boolean> {
 }
 function sendSettings(): void {
   if (!hostBridge) return;
-  hostBridge.postMessage({ type: "settings", mathFont: localStorage.getItem("ls-math-font") || "Cambria Math", markdown: JSON.parse(localStorage.getItem("ls-markdown") || "{}") });
+  hostBridge.postMessage({ type: "settings", mathFont: localStorage.getItem("ls-math-font") || "Cambria Math", markdown: JSON.parse(localStorage.getItem("ls-markdown") || "{}"), triggersEnabled });
 }
 const snippetListEl = document.getElementById("snippet-list") as HTMLElement;
 let settingsWorking: SnippetLike[] = [];
@@ -822,6 +824,7 @@ function collectSnippetList(): SnippetLike[] {
 
 function openSettings(): void {
   setEnabledEl.checked = enabled;
+  setTriggersEl.checked = triggersEnabled;
   setModeEl.value = triggerMode;
   setChemEl.value = localStorage.getItem("ls-chemistry-font") || "Cambria Math";
   setMathFontEl.value = localStorage.getItem("ls-math-font") || "Cambria Math";
@@ -858,9 +861,11 @@ document.getElementById("snippet-reset")?.addEventListener("click", () => {
 });
 document.getElementById("settings-save")?.addEventListener("click", () => {
   enabled = setEnabledEl.checked;
+  triggersEnabled = setTriggersEl.checked;
   triggerMode = setModeEl.value as "instant" | "space" | "tab";
   const font = setChemEl.value.trim() || "Cambria Math";
   localStorage.setItem("ls-enabled", enabled ? "1" : "0");
+  localStorage.setItem("ls-triggers-enabled", triggersEnabled ? "1" : "0");
   localStorage.setItem("ls-trigger-mode", triggerMode);
   localStorage.setItem("ls-chemistry-font", font);
   setChemistryFont(font);

@@ -40,6 +40,7 @@ namespace WordLatexVsto
         private string chemistryFont = "Cambria Math";
         private string language = "zh";
         private string mathFont = "Cambria Math";
+        private bool triggersEnabled = true;
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -211,7 +212,7 @@ namespace WordLatexVsto
 
         private void Poll()
         {
-            if (suppress) return;
+            if (suppress || !triggersEnabled) return;
             try
             {
                 Word.Selection selection = Application.Selection;
@@ -350,6 +351,7 @@ namespace WordLatexVsto
                 if (type == "settings")
                 {
                     if (data.ContainsKey("mathFont")) mathFont = Convert.ToString(data["mathFont"]);
+                if (data.ContainsKey("triggersEnabled")) triggersEnabled = Convert.ToBoolean(data["triggersEnabled"]);
                     var md = data.ContainsKey("markdown") ? data["markdown"] as Dictionary<string, object> : null;
                     if (md != null)
                     {

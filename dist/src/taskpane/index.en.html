@@ -727,6 +727,16 @@ code {
   margin: 0 0.1em 0.05em;
 }
 
+/* tighter integral/sum limits */
+.mnary .mlimits {
+  margin: -0.1em 0.12em -0.1em 0;
+}
+
+.mnary .mstack .msup,
+.mnary .mstack .msub {
+  margin: -0.08em 0;
+}
+
 </style>
   </head>
   <body>
@@ -794,7 +804,8 @@ code {
           <button id="settings-close" type="button" aria-label="Close">×</button>
         </header>
         <div class="settings-body">
-          <label class="settings-row"><input type="checkbox" id="set-enabled" /><span>Enable add-in</span></label>
+          <label class="settings-row"><input type="checkbox" id="set-triggers" checked /><span>启用 mk/dm 触发</span></label>
+            <label class="settings-row"><input type="checkbox" id="set-enabled" /><span>Enable add-in</span></label>
           <label class="settings-row"><span>Default trigger</span>
             <select id="set-trigger-mode">
               <option value="instant">Expand instantly</option>
@@ -841,6 +852,6 @@ code {
       </div>
     </div>
 
-    <script type="module" src="main.js?v=mxjykdfi"></script>
+    <script type="module" src="main.js?v=mxk0jc24"></script>
   </body>
 </html>
