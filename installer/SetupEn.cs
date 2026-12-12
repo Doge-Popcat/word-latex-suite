@@ -114,6 +114,17 @@ namespace WordLatexSuiteSetupEn
                 {
                     Write("Trusting the add-in certificate ...");
                     Run("certutil.exe", "-addstore -f TrustedPublisher \"" + cer + "\"");
+                    bool certOk = false;
+                    try
+                    {
+                        using (var store = new System.Security.Cryptography.X509Certificates.X509Store("TrustedPublisher", System.Security.Cryptography.X509Certificates.StoreLocation.LocalMachine))
+                        {
+                            store.Open(System.Security.Cryptography.X509Certificates.OpenFlags.ReadOnly);
+                            certOk = store.Certificates.Find(System.Security.Cryptography.X509Certificates.X509FindType.FindBySubjectDistinguishedName, "CN=WordLatexVsto", false).Count > 0;
+                        }
+                    }
+                    catch { }
+                    if (!certOk) Write("  [warn] TrustedPublisher check failed; VSTO may refuse to load the add-in.");
                     Run("certutil.exe", "-addstore -f Root \"" + cer + "\"");
                 }
 
