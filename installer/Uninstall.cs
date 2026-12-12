@@ -137,6 +137,18 @@ namespace WordLatexSuiteUninstall
 
             Write("");
             Write("完成。请重启 Word。未勾选的字体/证书可稍后手动清理。");
+            try
+            {
+                string self = Application.ExecutablePath;
+                if (self.StartsWith(dataDir, StringComparison.OrdinalIgnoreCase))
+                {
+                    // The uninstaller cannot delete its own exe; let cmd do it
+                    // after this process exits.
+                    string args = "/c ping -n 3 127.0.0.1 >nul & del /f /q \"" + self + "\" & rmdir /s /q \"" + dataDir + "\"";
+                    Process.Start(new ProcessStartInfo("cmd.exe", args) { CreateNoWindow = true, UseShellExecute = false });
+                }
+            }
+            catch { }
             run.Enabled = true;
         }
 
