@@ -452,6 +452,8 @@ namespace WordLatexVsto
                             if (Application.ActiveWindow != null)
                             {
                                 SetForegroundWindow((IntPtr)Application.ActiveWindow.Hwnd);
+                                Application.ActiveWindow.SetFocus();
+                                Application.ActiveWindow.ActivePane.Activate();
                             }
                         }
                         catch { }
