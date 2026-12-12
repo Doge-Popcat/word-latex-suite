@@ -21,6 +21,8 @@ namespace WordLatexVsto
         private bool paneReady;
         private bool pendingOpen;
         private string pendingMode = "inline";
+        private string lastPollTail;
+        private bool tailInit;
         private int pendingPosition;
         private bool pendingDisplay;
         private bool manualPane;
@@ -229,6 +231,9 @@ namespace WordLatexVsto
                 // Use the original text: ToLowerInvariant can change the length
                 // for some characters and would delete the wrong range.
                 string text = document.Range(from, caret).Text;
+                bool newTail = !tailInit || !string.Equals(text, lastPollTail, StringComparison.Ordinal);
+                lastPollTail = text;
+                tailInit = true;
                 int actualStart = caret - text.Length;
                 if (actualStart < 0) actualStart = 0;
 
@@ -242,8 +247,14 @@ namespace WordLatexVsto
                 // boundary so a failed hook never disables mk/dm entirely.
                 bool typedDisplay = display && KeyboardWatcher.ConsumeDm();
                 bool typedInline = inline && KeyboardWatcher.ConsumeMk();
-                if (display && !typedDisplay && BoundaryOk(document, caret, displayLength)) typedDisplay = true;
-                if (inline && !typedInline && BoundaryOk(document, caret, inlineLength)) typedInline = true;
+                // Only when the hook is unavailable: require freshly changed
+                // text, so pre-existing "mk"/"dm" in a document is never
+                // deleted just because the caret sits after it.
+                if (!KeyboardWatcher.IsInstalled && newTail)
+                {
+                    if (display && !typedDisplay && BoundaryOk(document, caret, displayLength)) typedDisplay = true;
+                    if (inline && !typedInline && BoundaryOk(document, caret, inlineLength)) typedInline = true;
+                }
                 if (!typedDisplay && !typedInline) return;
                 bool useDisplay = typedDisplay;
                 int length = useDisplay ? displayLength : inlineLength;

@@ -62,6 +62,7 @@ namespace WordLatexVsto
             hook = IntPtr.Zero;
         }
 
+        public static bool IsInstalled { get { return hook != IntPtr.Zero; } }
         public static bool ConsumeMk()
         {
             if ((DateTime.UtcNow - mkAt).TotalMilliseconds > 2000) return false;
