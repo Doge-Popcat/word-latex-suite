@@ -156,3 +156,12 @@ npm run audit          # 简写渲染审计（build/audit-*.html）
 ## 许可证
 
 代码 MIT；随仓库分发的数学字体为 SIL OFL / GUST 许可（见 `assets/fonts`）。
+
+## 当前安装行为（0.7.x）
+
+- 安装位置：`C:\ProgramData\WordLatexSuite`（机器级，非 `%LOCALAPPDATA%`）；
+- 加载项注册：`HKLM\Software\Microsoft\Office\Word\Addins\WordLatexVsto`，同时写入 64 位与 32 位视图；
+- 卸载入口：Windows「设置 → 应用 → 已安装的应用」中的 **Word LaTeX Suite**，或安装目录下的 `Uninstall.exe`；
+- 卸载会清理 ProgramData、HKLM/HKCU 加载项键、ARP 条目、`%APPDATA%\WordLatexVsto`、`%LOCALAPPDATA%\WordLatexVsto`（WebView2 profile）；
+- 旧版（0.4/0.5，HKCU + `%LOCALAPPDATA%\WordLatexSuite`）会在下次登录时通过 RunOnce 清理；
+- WebView2 Runtime 不随包分发：缺失时安装器会询问是否继续，面板需先安装 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 才能使用。
