@@ -156,6 +156,7 @@ namespace WordLatexVsto
             if (json.ContainsKey("displayTrigger")) displayTrigger = Convert.ToString(json["displayTrigger"]);
                 if (json.ContainsKey("inlineTrigger")) inlineTrigger = Convert.ToString(json["inlineTrigger"]);
                 if (json.ContainsKey("chemistryFont")) chemistryFont = Convert.ToString(json["chemistryFont"]);
+                if (json.ContainsKey("triggersEnabled")) triggersEnabled = Convert.ToBoolean(json["triggersEnabled"]);
 
                 if (!IsValidTrigger(displayTrigger)) displayTrigger = "dm";
                 if (!IsValidTrigger(inlineTrigger)) inlineTrigger = "mk";
@@ -166,6 +167,21 @@ namespace WordLatexVsto
             }
         }
 
+        private void SaveTriggersEnabled(bool value)
+        {
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WordLatexVsto");
+                string path = Path.Combine(dir, "config.json");
+                var json = File.Exists(path)
+                    ? new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(path))
+                    : new Dictionary<string, object>();
+                json["triggersEnabled"] = value;
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(path, new JavaScriptSerializer().Serialize(json), new UTF8Encoding(false));
+            }
+            catch { }
+        }
         private static bool IsValidTrigger(string trigger)
         {
             if (string.IsNullOrWhiteSpace(trigger)) return false;
@@ -351,7 +367,11 @@ namespace WordLatexVsto
                 if (type == "settings")
                 {
                     if (data.ContainsKey("mathFont")) mathFont = Convert.ToString(data["mathFont"]);
-                if (data.ContainsKey("triggersEnabled")) triggersEnabled = Convert.ToBoolean(data["triggersEnabled"]);
+                if (data.ContainsKey("triggersEnabled"))
+                {
+                    triggersEnabled = Convert.ToBoolean(data["triggersEnabled"]);
+                    SaveTriggersEnabled(triggersEnabled);
+                }
                     var md = data.ContainsKey("markdown") ? data["markdown"] as Dictionary<string, object> : null;
                     if (md != null)
                     {
@@ -693,12 +713,6 @@ namespace WordLatexVsto
                     toolbarOpen.Caption = language == "en" ? "Formula Input" : "公式输入";
                     toolbarOpen.Tag = "open";
                     toolbarOpen.Click += OnToolbarOpen;
-
-                    toolbarConvert = (Office.CommandBarButton)bar.Controls.Add(
-                        Office.MsoControlType.msoControlButton, Type.Missing, Type.Missing, Type.Missing, true);
-                    toolbarConvert.Caption = language == "en" ? "Convert Selection" : "转换选中";
-                    toolbarConvert.Tag = "convert";
-                    toolbarConvert.Click += OnToolbarConvert;
                 }
                 Log("toolbar ok");
             }
