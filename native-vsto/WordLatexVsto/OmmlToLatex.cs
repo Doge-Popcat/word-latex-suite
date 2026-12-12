@@ -134,31 +134,27 @@ namespace WordLatexVsto
                     return (Property(element, "barPr", "pos") == "top" ? "\\overline{" : "\\underline{") + Child(element, "e") + "}";
                 case "limLow":
                 {
-                    XmlElement body = FindChild(element, "e");
-                    XmlElement group = body == null ? null : FindFirst(body, "groupChr");
-                    if (group != null)
-                    {
-                        string chr = Property(group, "groupChrPr", "chr");
-                        if (chr == "⏟")
-                            return "\\underbrace{" + Child(group, "e") + "}_{" + Child(element, "lim") + "}";
-                        if (chr == "⏞")
-                            return "\\overbrace{" + Child(group, "e") + "}_{" + Child(element, "lim") + "}";
-                    }
-                    return "\\underset{" + Child(element, "lim") + "}{" + Child(element, "e") + "}";
+                    string lim = Child(element, "lim");
+                    string inner = element.InnerXml;
+                    XmlElement group = FindFirst(element, "groupChr");
+                    string body = group != null ? Child(group, "e") : Child(element, "e");
+                    if (inner.IndexOf("⏟", StringComparison.Ordinal) >= 0)
+                        return "\\underbrace{" + body + "}_{" + lim + "}";
+                    if (inner.IndexOf("⏞", StringComparison.Ordinal) >= 0)
+                        return "\\overbrace{" + body + "}_{" + lim + "}";
+                    return "\\underset{" + lim + "}{" + Child(element, "e") + "}";
                 }
                 case "limUpp":
                 {
-                    XmlElement body = FindChild(element, "e");
-                    XmlElement group = body == null ? null : FindFirst(body, "groupChr");
-                    if (group != null)
-                    {
-                        string chr = Property(group, "groupChrPr", "chr");
-                        if (chr == "⏞")
-                            return "\\overbrace{" + Child(group, "e") + "}^{" + Child(element, "lim") + "}";
-                        if (chr == "⏟")
-                            return "\\underbrace{" + Child(group, "e") + "}^{" + Child(element, "lim") + "}";
-                    }
-                    return "\\overset{" + Child(element, "lim") + "}{" + Child(element, "e") + "}";
+                    string lim = Child(element, "lim");
+                    string inner = element.InnerXml;
+                    XmlElement group = FindFirst(element, "groupChr");
+                    string body = group != null ? Child(group, "e") : Child(element, "e");
+                    if (inner.IndexOf("⏞", StringComparison.Ordinal) >= 0)
+                        return "\\overbrace{" + body + "}^{" + lim + "}";
+                    if (inner.IndexOf("⏟", StringComparison.Ordinal) >= 0)
+                        return "\\underbrace{" + body + "}^{" + lim + "}";
+                    return "\\overset{" + lim + "}{" + Child(element, "e") + "}";
                 }
                 case "groupChr":
                 {

@@ -327,8 +327,7 @@ namespace WordLatexVsto
                 string docx = data.ContainsKey("docx") ? Convert.ToString(data["docx"]) : null;
                 string latex = data.ContainsKey("latex") ? Convert.ToString(data["latex"]) : "";
                 string linear = data.ContainsKey("linear") ? Convert.ToString(data["linear"]) : LatexLinear.Convert(latex);
-                if (string.IsNullOrWhiteSpace(latex) && string.IsNullOrWhiteSpace(linear) &&
-                    string.IsNullOrWhiteSpace(docx))
+                if (string.IsNullOrWhiteSpace(latex))
                 {
                     // Empty input: insert nothing (and keep any formula being edited).
                     editingExisting = false;
@@ -342,6 +341,12 @@ namespace WordLatexVsto
                 Log("insert msg latex=[" + latex + "] linear=[" + linear + "]");
 
                 int position = pendingValid ? pendingPosition : Application.Selection.Start;
+                if (manualPane)
+                {
+                    // The manual pane stays open: always use the current Word
+                    // caret, not the position where the pane was first opened.
+                    try { position = Application.Selection.Start; } catch { }
+                }
                 try
                 {
                     Word.Document active = Application.ActiveDocument;
