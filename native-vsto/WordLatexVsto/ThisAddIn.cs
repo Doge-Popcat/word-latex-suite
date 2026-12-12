@@ -45,6 +45,9 @@ namespace WordLatexVsto
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern IntPtr SetFocus(IntPtr hWnd);
 
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr childAfter, string className, string windowTitle);
+
         internal static void LogRibbon(string message) { Log(message); }
 
         private static void Log(string message)
@@ -454,6 +457,8 @@ namespace WordLatexVsto
                                 SetForegroundWindow((IntPtr)Application.ActiveWindow.Hwnd);
                                 Application.ActiveWindow.SetFocus();
                                 Application.ActiveWindow.ActivePane.Activate();
+                                IntPtr docHwnd = FindWindowEx((IntPtr)Application.ActiveWindow.Hwnd, IntPtr.Zero, "_WwG", null);
+                                if (docHwnd != IntPtr.Zero) SetFocus(docHwnd);
                             }
                         }
                         catch { }
@@ -597,6 +602,8 @@ namespace WordLatexVsto
                     IntPtr hwnd = (IntPtr)Application.ActiveWindow.Hwnd;
                     SetForegroundWindow(hwnd);
                     SetFocus(hwnd);
+                    IntPtr editHwnd = FindWindowEx(hwnd, IntPtr.Zero, "_WwG", null);
+                    if (editHwnd != IntPtr.Zero) SetFocus(editHwnd);
                     Application.Selection.SetRange(Application.Selection.Start, Application.Selection.End);
                 }
                 catch { }
