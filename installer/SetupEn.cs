@@ -180,6 +180,7 @@ namespace WordLatexSuiteSetupEn
                 Write("Registering Word add-in ...");
                 RegisterAddin();
                 WriteArpEntry();
+                SchedulePerUserMigration();
 
                 string node = null;
                 try
@@ -270,6 +271,18 @@ namespace WordLatexSuiteSetupEn
                 return File.Exists(Path.Combine(x86, @"Microsoft Office\root\Office16\WINWORD.EXE"));
             }
             catch { return false; }
+        }
+        private void SchedulePerUserMigration()
+        {
+            try
+            {
+                using (var runOnce = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce"))
+                {
+                    runOnce.SetValue("WordLatexSuiteMigration",
+                        "cmd /c reg delete \"HKCU\\Software\\Microsoft\\Office\\Word\\Addins\\WordLatexVsto\" /f >nul 2>&1 & rmdir /s /q \"%LOCALAPPDATA%\\WordLatexSuite\" >nul 2>&1");
+                }
+            }
+            catch { }
         }
         private void WriteArpEntry()
         {

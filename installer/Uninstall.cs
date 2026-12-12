@@ -144,8 +144,19 @@ namespace WordLatexSuiteUninstall
                 {
                     // The uninstaller cannot delete its own exe; let cmd do it
                     // after this process exits.
-                    string args = "/c ping -n 12 127.0.0.1 >nul & del /f /q \"" + self + "\" & rmdir /s /q \"" + dataDir + "\"";
-                    Process.Start(new ProcessStartInfo("cmd.exe", args) { CreateNoWindow = true, UseShellExecute = false });
+                    string bat = Path.Combine(Path.GetTempPath(), "wls-uninstall.cmd");
+                    string q = "\"";
+                    string script = "@echo off" + Environment.NewLine +
+                        "for /L %%i in (1,1,90) do (" + Environment.NewLine +
+                        "  del /f /q " + q + self + q + " >nul 2>&1" + Environment.NewLine +
+                        "  if not exist " + q + self + q + " goto done" + Environment.NewLine +
+                        "  ping -n 2 127.0.0.1 >nul" + Environment.NewLine +
+                        ")" + Environment.NewLine +
+                        ":done" + Environment.NewLine +
+                        "rmdir /s /q " + q + dataDir + q + " >nul 2>&1" + Environment.NewLine +
+                        "del " + q + "%~f0" + q + " >nul 2>&1" + Environment.NewLine;
+                    File.WriteAllText(bat, script);
+                    Process.Start(new ProcessStartInfo("cmd.exe", "/c " + q + bat + q) { CreateNoWindow = true, UseShellExecute = false });
                 }
             }
             catch { }
