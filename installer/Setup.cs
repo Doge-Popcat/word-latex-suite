@@ -89,8 +89,7 @@ namespace WordLatexSuiteSetup
             {
                 if (!WebView2Present())
                 {
-                    MessageBox.Show("Microsoft Edge WebView2 Runtime was not found. Install it from https://developer.microsoft.com/microsoft-edge/webview2/ and run setup again.", "Word LaTeX Suite");
-                    return;
+                    if (MessageBox.Show("Microsoft Edge WebView2 Runtime was not found. Install anyway? The pane will not work until it is installed.", "Word LaTeX Suite", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                 }
                 if (Process.GetProcessesByName("WINWORD").Length > 0)
                 {
@@ -119,7 +118,6 @@ namespace WordLatexSuiteSetup
                 {
                     Write("安装加载项签名证书 ...");
                     Run("certutil.exe", "-addstore -f TrustedPublisher \"" + cer + "\"");
-                    Run("certutil.exe", "-addstore -f Root \"" + cer + "\"");
                 }
 
                 using (var vstoKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\VSTO Runtime Setup\v4R")
@@ -327,7 +325,7 @@ namespace WordLatexSuiteSetup
                         File.Copy(file, target, true);
                         if (key != null)
                         {
-                            key.SetValue(Path.GetFileNameWithoutExtension(file) + " (TrueType)", Path.GetFileName(file));
+                            key.SetValue(Path.GetFileNameWithoutExtension(file) + " (OpenType)", Path.GetFileName(file));
                         }
                     }
                     catch (Exception ex)

@@ -88,8 +88,7 @@ namespace WordLatexSuiteSetupEn
             {
                 if (!WebView2Present())
                 {
-                    MessageBox.Show("Microsoft Edge WebView2 Runtime was not found. Install it from https://developer.microsoft.com/microsoft-edge/webview2/ and run setup again.", "Word LaTeX Suite");
-                    return;
+                    if (MessageBox.Show("Microsoft Edge WebView2 Runtime was not found. Install anyway? The pane will not work until it is installed.", "Word LaTeX Suite", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                 }
                 if (Process.GetProcessesByName("WINWORD").Length > 0)
                 {
@@ -327,7 +326,7 @@ namespace WordLatexSuiteSetupEn
                     try
                     {
                         File.Copy(file, Path.Combine(fonts, Path.GetFileName(file)), true);
-                        if (key != null) key.SetValue(Path.GetFileNameWithoutExtension(file) + " (TrueType)", Path.GetFileName(file));
+                        if (key != null) key.SetValue(Path.GetFileNameWithoutExtension(file) + " (OpenType)", Path.GetFileName(file));
                     }
                     catch (Exception ex) { Write("  skipped " + Path.GetFileName(file) + ": " + ex.Message); }
                 }
