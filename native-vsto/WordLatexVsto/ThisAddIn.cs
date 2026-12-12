@@ -631,7 +631,10 @@ namespace WordLatexVsto
                 pendingPosition = editStart;
                 pendingValid = true;
                 pendingDisplay = math.Type == Word.WdOMathType.wdOMathDisplay;
-                string text = math.Range.Text.Replace("\r", " ").Replace("\n", " ");
+                string latex = "";
+                try { latex = OmmlToLatex.Convert(math.Range.WordOpenXML); } catch { }
+                if (string.IsNullOrWhiteSpace(latex)) latex = math.Range.Text;
+                string text = latex.Replace("\r", " ").Replace("\n", " ");
                 string json = "{\"type\":\"edit\",\"text\":\"" + EscapeJson(text) +
                     "\",\"display\":" + (pendingDisplay ? "true" : "false") + "}";
                 EnsurePane();
